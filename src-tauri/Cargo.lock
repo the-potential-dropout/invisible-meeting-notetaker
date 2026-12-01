@@ -1510,6 +1510,35 @@ dependencies = [
 ]
 
 [[package]]
+name = "genzineers-notetaker"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "cpal",
+ "crossbeam-channel",
+ "futures-util",
+ "hound",
+ "keyring",
+ "log",
+ "num_cpus",
+ "parking_lot",
+ "reqwest",
+ "rubato",
+ "rusqlite",
+ "screencapturekit",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "thiserror 2.0.21",
+ "tokio",
+ "uuid",
+ "whisper-rs",
+]
+
+[[package]]
 name = "getrandom"
 version = "0.2.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2069,35 +2098,6 @@ checksum = "3a580c13f0ffc335ef42dd3f6b1a41b726051c5e1656d9a3aa6fddb3c5dfbbf9"
 dependencies = [
  "block-padding",
  "hybrid-array",
-]
-
-[[package]]
-name = "invisible-meeting-notetaker"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "chrono",
- "cpal",
- "crossbeam-channel",
- "futures-util",
- "hound",
- "keyring",
- "log",
- "num_cpus",
- "parking_lot",
- "reqwest",
- "rubato",
- "rusqlite",
- "screencapturekit",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "thiserror 2.0.21",
- "tokio",
- "uuid",
- "whisper-rs",
 ]
 
 [[package]]

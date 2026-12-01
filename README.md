@@ -1,6 +1,11 @@
-# Invisible Meeting Notetaker
+# GenZineers Notetaker
 
-A local-first, open source meeting notetaker for **Windows, macOS and Linux**. No bot joins your call.
+**by [GenZineers](https://genzineers.com)** · invisible, local-first meeting notes
+
+A local-first, source-available meeting notetaker for **Windows, macOS and Linux**. No bot joins your call.
+
+> **License:** free for personal, educational and other noncommercial use under the [PolyForm Noncommercial License 1.0.0](LICENSE).
+> **Commercial use requires a license. Contact us at [genzineers.com](https://genzineers.com).**
 
 It records your **microphone** and your **computer's audio** at the same time, transcribes both **on your own machine** with [whisper.cpp](https://github.com/ggml-org/whisper.cpp), and keeps every transcript in a searchable local vault. AI summaries are optional.
 
@@ -16,7 +21,7 @@ It records your **microphone** and your **computer's audio** at the same time, t
 
 ## Install
 
-Download the installer for your system from the [Releases page](../../releases):
+Download the installer for your system from the [Releases page](../../releases) (files are named `GenZineers Notetaker_…`):
 
 | System | File |
 |---|---|
@@ -165,9 +170,9 @@ src/                  React + TypeScript + Tailwind UI
 
 | System | Folder |
 |---|---|
-| Windows | `%APPDATA%\app.invisible-meeting-notetaker` |
-| macOS | `~/Library/Application Support/app.invisible-meeting-notetaker` |
-| Linux | `~/.local/share/app.invisible-meeting-notetaker` |
+| Windows | `%APPDATA%\com.genzineers.notetaker` |
+| macOS | `~/Library/Application Support/com.genzineers.notetaker` |
+| Linux | `~/.local/share/com.genzineers.notetaker` |
 
 It contains `vault.db` (meetings, transcripts, notes), `settings.json`, `models/`, and `audio/` (only if you keep audio).
 
@@ -177,8 +182,15 @@ Recording or transcribing conversations may require the consent of some or all p
 
 ## Contributing
 
-Issues and pull requests are welcome. Please run `cargo test` and `npm run build` before opening a PR.
+Issues and pull requests are welcome. Please run `cargo test` and `npm run build` before opening a PR. By contributing, you agree that GenZineers may distribute your contribution under this project's license and under commercial licenses.
 
 ## License
 
-[MIT](LICENSE)
+Copyright © 2026 [GenZineers](https://genzineers.com).
+
+The source code is public. It is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE).
+
+- ✅ **Free:** personal use, study, research, education, hobby projects, nonprofits and government institutions.
+- 💼 **Commercial use** (inside a company, in a paid product or service, or for any commercial advantage) **needs a commercial license.** Contact us at **[genzineers.com](https://genzineers.com)**.
+
+Earlier versions of this repository (up to commit `67bd76e`) were released under the MIT License and stay available under MIT.

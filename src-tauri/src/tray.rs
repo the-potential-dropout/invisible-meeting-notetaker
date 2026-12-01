@@ -7,7 +7,7 @@ use tauri::{AppHandle, Emitter, Manager};
 pub const TRAY_ID: &str = "main-tray";
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
-    let show = MenuItem::with_id(app, "show", "Open Notetaker", true, None::<&str>)?;
+    let show = MenuItem::with_id(app, "show", "Open GenZineers Notetaker", true, None::<&str>)?;
     let start = MenuItem::with_id(app, "start", "Start Recording", true, None::<&str>)?;
     let pause = MenuItem::with_id(app, "pause", "Pause / Resume", true, None::<&str>)?;
     let stop = MenuItem::with_id(app, "stop", "Stop Recording", true, None::<&str>)?;
@@ -18,7 +18,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
 
     TrayIconBuilder::with_id(TRAY_ID)
         .icon(app.default_window_icon().cloned().expect("app icon"))
-        .tooltip("Invisible Meeting Notetaker")
+        .tooltip("GenZineers Notetaker")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| {
@@ -68,9 +68,9 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
 pub fn set_recording(app: &AppHandle, recording: bool) {
     if let Some(tray) = app.tray_by_id(TRAY_ID) {
         let _ = tray.set_tooltip(Some(if recording {
-            "Invisible Meeting Notetaker — recording"
+            "GenZineers Notetaker — recording"
         } else {
-            "Invisible Meeting Notetaker"
+            "GenZineers Notetaker"
         }));
     }
 }

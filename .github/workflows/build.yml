@@ -77,7 +77,7 @@ jobs:
           args: ${{ matrix.args }}
           # On a version tag, attach installers to a draft GitHub release.
           tagName: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
-          releaseName: ${{ startsWith(github.ref, 'refs/tags/v') && 'Invisible Meeting Notetaker __VERSION__' || '' }}
+          releaseName: ${{ startsWith(github.ref, 'refs/tags/v') && 'GenZineers Notetaker __VERSION__' || '' }}
           releaseDraft: true
       - name: Upload installers
         uses: actions/upload-artifact@v4

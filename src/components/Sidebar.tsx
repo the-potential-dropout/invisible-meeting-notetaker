@@ -109,7 +109,8 @@ export default function Sidebar({ meetings, selected, status, onSelect, onNew, o
           <div className="w-6 h-6 rounded-md bg-stone-900 grid place-items-center">
             <div className="w-2.5 h-2.5 rounded-sm bg-emerald-400" />
           </div>
-          <span className="font-semibold text-[14px] tracking-tight">Notetaker</span>
+          <span className="font-semibold text-[14px] tracking-tight">GenZineers</span>
+          <span className="text-[11px] text-stone-400 -ml-1 mt-px">Notetaker</span>
         </div>
         <div className="flex gap-2">
           <button

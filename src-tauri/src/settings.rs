@@ -96,7 +96,7 @@ impl Settings {
 
 /// API key storage in the OS keychain (Keychain / Credential Manager / Secret Service).
 pub mod secrets {
-    const SERVICE: &str = "invisible-meeting-notetaker";
+    const SERVICE: &str = "genzineers-notetaker";
     const USER: &str = "anthropic_api_key";
 
     fn entry() -> Option<keyring::Entry> {

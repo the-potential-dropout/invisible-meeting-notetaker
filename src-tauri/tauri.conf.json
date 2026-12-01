@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Invisible Meeting Notetaker",
+  "productName": "GenZineers Notetaker",
   "version": "0.1.0",
-  "identifier": "app.invisible-meeting-notetaker",
+  "identifier": "com.genzineers.notetaker",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Invisible Meeting Notetaker",
+        "title": "GenZineers Notetaker",
         "width": 1240,
         "height": 820,
         "minWidth": 900,
@@ -30,6 +30,11 @@
     "active": true,
     "targets": "all",
     "category": "Productivity",
+    "publisher": "GenZineers",
+    "homepage": "https://genzineers.com",
+    "copyright": "Copyright (c) 2026 GenZineers. Free for noncommercial use; commercial licenses at genzineers.com.",
+    "license": "PolyForm-Noncommercial-1.0.0",
+    "licenseFile": "../LICENSE",
     "shortDescription": "Local-first meeting notetaker. No bot joins your call.",
     "longDescription": "Captures your microphone and system audio, transcribes on-device with whisper.cpp, and keeps every transcript in a searchable local vault.",
     "icon": [

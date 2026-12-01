@@ -1,9 +1,11 @@
 [package]
-name = "invisible-meeting-notetaker"
+name = "genzineers-notetaker"
 version = "0.1.0"
-description = "Local-first, bot-free meeting notetaker"
+description = "GenZineers Notetaker: local-first, bot-free meeting notetaker"
+authors = ["GenZineers <https://genzineers.com>"]
+homepage = "https://genzineers.com"
 edition = "2021"
-license = "MIT"
+license = "PolyForm-Noncommercial-1.0.0"
 
 [lib]
 name = "imn_lib"

@@ -204,6 +204,11 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
                   hint="Other participants won't see the notetaker if you share your screen. Supported on Windows and macOS."
                 />
                 <Toggle checked={s.show_mini_recorder} onChange={(v) => update({ show_mini_recorder: v })} label="Show floating recorder while recording" />
+                <div className="py-3 text-xs text-stone-500 leading-relaxed">
+                  <b className="text-stone-700">GenZineers Notetaker</b> is free for personal, educational and noncommercial use under
+                  the PolyForm Noncommercial License 1.0.0. For commercial use, contact us at{" "}
+                  <span className="font-medium text-stone-700">genzineers.com</span>.
+                </div>
                 <Field label="Data folder" hint={status.data_dir}>
                   <button onClick={() => api.openDataFolder()} className="flex items-center gap-1.5 text-xs border border-stone-300 rounded-md px-2.5 py-1.5 hover:bg-white">
                     <FolderOpen size={13} /> Open folder
