@@ -24,6 +24,9 @@ pub struct Status {
     pub processing: Vec<String>,
     pub has_api_key: bool,
     pub ai_enabled: bool,
+    pub ai_provider: String,
+    pub ai_provider_name: String,
+    pub ai_local_only: bool,
     pub data_dir: String,
     pub platform: String,
 }
@@ -43,6 +46,9 @@ pub fn get_status(app: AppHandle) -> Status {
         processing,
         has_api_key: secrets::get_api_key().is_some(),
         ai_enabled: s.ai_enabled,
+        ai_provider: s.ai_provider.clone(),
+        ai_provider_name: crate::ai::provider_name(&s.ai_provider).into(),
+        ai_local_only: crate::ai::is_local_only(&s.ai_provider),
         data_dir: st.dir.to_string_lossy().into(),
         platform: std::env::consts::OS.into(),
     }
@@ -464,40 +470,76 @@ pub fn summarize_local(app: AppHandle, id: String) -> CmdResult<String> {
     Ok(md)
 }
 
-fn claude_ready(app: &AppHandle) -> Result<(String, String), String> {
+fn ai_ready(app: &AppHandle) -> Result<Settings, String> {
     let s = app.state::<AppState>().settings.read().clone();
     if !s.ai_enabled {
         return Err("AI features are turned off. Enable them in Settings → AI (optional).".into());
     }
-    let key = secrets::get_api_key().ok_or("Add your Anthropic API key in Settings → AI (optional).")?;
-    Ok((key, s.claude_model))
+    if s.ai_provider.is_empty() {
+        return Err("Choose an AI provider in Settings → AI.".into());
+    }
+    Ok(s)
 }
 
 #[tauri::command]
-pub async fn summarize_claude(app: AppHandle, id: String) -> CmdResult<String> {
-    let (key, model) = claude_ready(&app)?;
+pub async fn summarize_ai(app: AppHandle, id: String) -> CmdResult<String> {
+    let s = ai_ready(&app)?;
     let db = app.state::<AppState>().db.clone();
     let m = db.get_meeting(&id).map_err(err)?.ok_or("Meeting not found")?;
     let segs = db.segments(&id).map_err(err)?;
     if segs.is_empty() && m.notes.trim().is_empty() {
         return Err("Nothing to summarize yet.".into());
     }
-    let md = summary::enhance(&key, &model, &m, &segs).await.map_err(err)?;
-    db.set_summary(&id, &md, "claude").map_err(err)?;
+    let md = summary::enhance(&s, &m, &segs).await.map_err(err)?;
+    db.set_summary(&id, &md, &s.ai_provider).map_err(err)?;
     Ok(md)
 }
 
 #[tauri::command]
 pub async fn ask_meeting(app: AppHandle, id: String, question: String) -> CmdResult<Vec<ChatMessage>> {
-    let (key, model) = claude_ready(&app)?;
+    let s = ai_ready(&app)?;
     let db = app.state::<AppState>().db.clone();
     let m = db.get_meeting(&id).map_err(err)?.ok_or("Meeting not found")?;
     let segs = db.segments(&id).map_err(err)?;
     let history = db.chat(&id).map_err(err)?;
-    let answer = summary::ask(&key, &model, &m, &segs, &history, &question).await.map_err(err)?;
+    let answer = summary::ask(&s, &m, &segs, &history, &question).await.map_err(err)?;
     db.add_chat(&id, "user", &question).map_err(err)?;
     db.add_chat(&id, "assistant", &answer).map_err(err)?;
     db.chat(&id).map_err(err)
+}
+
+#[tauri::command]
+pub async fn detect_ai(app: AppHandle) -> Vec<crate::ai::DetectedProvider> {
+    let s = app.state::<AppState>().settings.read().clone();
+    crate::ai::detect(&s).await
+}
+
+#[derive(Serialize)]
+pub struct AiTest {
+    pub ok: bool,
+    pub reply: String,
+    pub millis: u128,
+}
+
+/// Send a tiny prompt to the selected provider to check it works.
+#[tauri::command]
+pub async fn test_ai(app: AppHandle) -> CmdResult<AiTest> {
+    let mut s = app.state::<AppState>().settings.read().clone();
+    if s.ai_provider.is_empty() {
+        return Err("Choose an AI provider first.".into());
+    }
+    s.ai_enabled = true;
+    let t = std::time::Instant::now();
+    let r = crate::ai::complete(
+        &s,
+        "You are a connectivity check. Reply with one short sentence.",
+        &[crate::ai::Msg::user("Say hello and name the model you are, in under 15 words.")],
+    )
+    .await;
+    Ok(match r {
+        Ok(reply) => AiTest { ok: true, reply, millis: t.elapsed().as_millis() },
+        Err(e) => AiTest { ok: false, reply: e.to_string(), millis: t.elapsed().as_millis() },
+    })
 }
 
 #[tauri::command]

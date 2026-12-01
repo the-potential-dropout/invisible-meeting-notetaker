@@ -14,7 +14,7 @@ It records your **microphone** and your **computer's audio** at the same time, t
 - 🎯 **Transcript quality first.** Live captions while you talk, then a **high-accuracy pass** over the full recording when you stop (see [below](#how-transcription-works)).
 - 🔎 **Searchable vault.** Every meeting, note and transcript is stored in local SQLite with full-text search (FTS5).
 - 📝 **Scratchpad notes** in Markdown, next to the live transcript.
-- 🧾 **Summaries are optional.** A fully local summary is built in. Claude enhancement and "Ask this meeting" are opt-in, send **text only**, and are off by default.
+- 🧾 **Summaries are optional.** A fully local summary is built in. AI enhancement and "Ask this meeting" are opt-in, send **text only**, and can use **local open-source models (Ollama, LM Studio…)** or **AI apps already on your computer (Claude Code, Codex, Gemini CLI)**, no API key needed.
 - 🫥 **Invisible.** The app hides its own windows from screen sharing (Windows & macOS), lives in the system tray, and has a small floating recorder.
 
 ---
@@ -87,17 +87,31 @@ Models are downloaded from Hugging Face (`ggerganov/whisper.cpp`) into the app's
 
 ---
 
-## Optional: summaries and Claude
+## Optional: summaries and AI
 
 Under each meeting, the **Summary** tab offers:
 
 - **Local summary:** an extractive summary, decisions and action items, computed on your machine. Nothing is sent anywhere.
-- **Enhance with Claude** (opt-in): sends your notes and the transcript **text** (never audio) to the Anthropic API. Claude merges your rough notes with details from the transcript and returns *Enhanced Notes*, an *Executive Summary*, *Key Decisions* and *Action Items*.
+- **Enhance with AI** (opt-in): merges your rough notes with details from the transcript and returns *Enhanced Notes*, an *Executive Summary*, *Key Decisions* and *Action Items*.
 - **Ask** (opt-in): chat with one meeting's transcript.
 
-To turn these on: **Settings → AI (optional)** → enable, then paste your Anthropic API key. The key is stored in your OS keychain (Keychain, Credential Manager or Secret Service). The default model is `claude-sonnet-4-6`, and you can change it there.
+Only **text** (your notes and the transcript) is ever given to an AI model, never audio. Turn it on in **Settings → AI**. The app scans your computer and lists what it finds:
 
----
+| Provider | What it is | Where the text goes | Setup |
+|---|---|---|---|
+| **Ollama** | Open-source models (Qwen, Gemma, Llama, Mistral, DeepSeek…) | **Stays on your computer** | Install [Ollama](https://ollama.com), run `ollama pull qwen3` (or `gemma3`, …) |
+| **LM Studio / local server** | Any OpenAI-compatible local server: LM Studio, llama.cpp `llama-server`, Jan, vLLM, LocalAI | **Stays on your computer** | Start the server; the app finds the usual ports automatically |
+| **Claude Code** | The `claude` app already on your computer | Anthropic, using your Claude Code sign-in and plan | Run `claude` once in a terminal to sign in |
+| **Codex** | The `codex` app already on your computer | OpenAI, using your Codex / ChatGPT sign-in and plan | `codex login` |
+| **Gemini CLI** | The `gemini` app already on your computer | Google, using your Gemini sign-in | Run `gemini` once to sign in |
+| **Claude API** | Anthropic API, pay-as-you-go | Anthropic | Paste an API key (stored in your OS keychain) |
+
+How the app connects:
+
+- **Installed AI apps** (Claude Code, Codex, Gemini CLI) are run as plain text generators. Their tools are turned off (Codex runs in a read-only sandbox), they start in an empty temporary folder, the prompt is passed on stdin, and no session is saved. No API key is needed: they use their own sign-in.
+- **Local models** are reached over `localhost` HTTP. For Ollama the app asks for a large context window (32K tokens by default, enough for about an hour of meeting), so long transcripts aren't cut off.
+- Reasoning blocks (`<think>…</think>`) from models such as Qwen3 and DeepSeek-R1 are removed from the output.
+- Use **Test connection** in Settings to check a provider. If a CLI reports you're signed out, or that a model isn't on your plan, the app shows that message.
 
 ## Build from source
 

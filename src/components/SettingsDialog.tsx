@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { X, FolderOpen, KeyRound, ShieldCheck } from "lucide-react";
+import { X, FolderOpen, ShieldCheck } from "lucide-react";
 import { api, errText, type DeviceList, type Settings, type Status } from "../lib/api";
 import ModelList from "./ModelList";
+import AiSettings from "./AiSettings";
 
 type Section = "transcription" | "audio" | "privacy" | "ai";
 
@@ -50,8 +51,6 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
   const [devices, setDevices] = useState<DeviceList | null>(null);
   const [section, setSection] = useState<Section>("transcription");
   const [error, setError] = useState<string | null>(null);
-  const [apiKey, setApiKey] = useState("");
-  const [keySaved, setKeySaved] = useState(false);
 
   useEffect(() => {
     api.getSettings().then(setS);
@@ -218,59 +217,14 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
             )}
 
             {section === "ai" && (
-              <>
-                <div className="py-3 text-xs text-stone-600 leading-relaxed">
-                  Everything works without this. When enabled, “Enhance with Claude” and “Ask” send your <b>notes and transcript
-                  text</b> (never audio) to Anthropic's API. Local summaries are always available.
-                </div>
-                <Toggle checked={s.ai_enabled} onChange={(v) => update({ ai_enabled: v })} label="Enable Claude features" />
-                <Field
-                  label="Anthropic API key"
-                  hint={status.has_api_key ? "A key is saved in your OS keychain." : "Stored in your OS keychain (Keychain, Credential Manager or Secret Service)."}
-                >
-                  <div className="flex gap-2">
-                    <input
-                      type="password"
-                      value={apiKey}
-                      onChange={(e) => {
-                        setApiKey(e.target.value);
-                        setKeySaved(false);
-                      }}
-                      placeholder={status.has_api_key ? "••••••••••••  (saved)" : "sk-ant-…"}
-                      className={inputCls}
-                      disabled={!s.ai_enabled}
-                    />
-                    <button
-                      disabled={!apiKey.trim() || !s.ai_enabled}
-                      onClick={() =>
-                        api
-                          .setApiKey(apiKey)
-                          .then(() => {
-                            setApiKey("");
-                            setKeySaved(true);
-                            api.status().then(setStatus);
-                          })
-                          .catch((e) => setError(errText(e)))
-                      }
-                      className="flex items-center gap-1.5 text-xs bg-stone-900 text-white rounded-md px-3 disabled:opacity-40"
-                    >
-                      <KeyRound size={13} /> Save
-                    </button>
-                    {status.has_api_key && (
-                      <button
-                        onClick={() => api.clearApiKey().then(() => api.status().then(setStatus))}
-                        className="text-xs border border-stone-300 rounded-md px-3 hover:bg-white"
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </div>
-                  {keySaved && <div className="text-xs text-emerald-700 mt-1.5">Saved.</div>}
-                </Field>
-                <Field label="Claude model" hint="Model id used for enhancement and Ask.">
-                  <input value={s.claude_model} onChange={(e) => setS({ ...s, claude_model: e.target.value })} onBlur={() => update({ claude_model: s.claude_model.trim() || "claude-sonnet-4-6" })} className={inputCls} disabled={!s.ai_enabled} />
-                </Field>
-              </>
+              <AiSettings
+                s={s}
+                setS={setS}
+                update={update}
+                status={status}
+                refreshStatus={() => api.status().then(setStatus)}
+                onError={setError}
+              />
             )}
             {error && <p className="text-sm text-red-600 py-3">{error}</p>}
           </div>

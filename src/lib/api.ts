@@ -71,6 +71,9 @@ export interface Status {
   processing: string[];
   has_api_key: boolean;
   ai_enabled: boolean;
+  ai_provider: string;
+  ai_provider_name: string;
+  ai_local_only: boolean;
   data_dir: string;
   platform: string;
 }
@@ -102,7 +105,29 @@ export interface Settings {
   hide_from_screen_share: boolean;
   show_mini_recorder: boolean;
   ai_enabled: boolean;
+  ai_provider: string;
+  ai_models: Record<string, string>;
+  ollama_url: string;
+  openai_url: string;
+  openai_key: string;
+  ai_context_tokens: number;
   claude_model: string;
+}
+
+export interface DetectedProvider {
+  id: string;
+  name: string;
+  kind: "local" | "cli" | "cloud";
+  available: boolean;
+  detail: string;
+  models: string[];
+  base_url: string | null;
+}
+
+export interface AiTest {
+  ok: boolean;
+  reply: string;
+  millis: number;
 }
 
 export interface AudioDevice {
@@ -157,7 +182,9 @@ export const api = {
   stopRecording: () => invoke<string | null>("stop_recording"),
   retranscribe: (id: string) => invoke<void>("retranscribe", { id }),
   summarizeLocal: (id: string) => invoke<string>("summarize_local", { id }),
-  summarizeClaude: (id: string) => invoke<string>("summarize_claude", { id }),
+  summarizeAi: (id: string) => invoke<string>("summarize_ai", { id }),
+  detectAi: () => invoke<DetectedProvider[]>("detect_ai"),
+  testAi: () => invoke<AiTest>("test_ai"),
   ask: (id: string, question: string) => invoke<ChatMessage[]>("ask_meeting", { id, question }),
   exportMarkdown: (id: string, path: string) => invoke<void>("export_markdown", { id, path }),
   showMain: () => invoke<void>("show_main"),

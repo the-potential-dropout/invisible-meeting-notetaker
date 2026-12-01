@@ -1,6 +1,6 @@
 [package]
 name = "genzineers-notetaker"
-version = "0.1.0"
+version = "0.2.0"
 description = "GenZineers Notetaker: local-first, bot-free meeting notetaker"
 authors = ["GenZineers <https://genzineers.com>"]
 homepage = "https://genzineers.com"
@@ -42,7 +42,7 @@ keyring = "4"
 
 # Networking (model downloads + Claude API, text only)
 reqwest = { version = "0.13", default-features = false, features = ["json", "stream", "rustls"] }
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs", "io-util"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs", "io-util", "process", "time"] }
 futures-util = "0.3"
 
 [target.'cfg(target_os = "macos")'.dependencies]

@@ -18,6 +18,16 @@ interface Props {
 
 type Tab = "notes" | "summary" | "ask";
 
+const SOURCE_NAMES: Record<string, string> = {
+  claude: "Claude",
+  claude_api: "Claude API",
+  claude_code: "Claude Code",
+  codex: "Codex",
+  gemini: "Gemini CLI",
+  ollama: "Ollama",
+  openai_compat: "a local model",
+};
+
 function Md({ children }: { children: string }) {
   return (
     <div className="md">
@@ -126,15 +136,15 @@ export default function MeetingView({ id, status, onError, onChanged, onDeleted,
   const stop = () => run("stop", async () => { await api.stopRecording(); onStatusChange(); load(); });
   const pause = (p: boolean) => run("pause", async () => { await api.pauseRecording(p); onStatusChange(); });
 
-  const summarize = (kind: "local" | "claude") =>
+  const summarize = (kind: "local" | "ai") =>
     run(kind, async () => {
       if (saveTimer.current) {
         clearTimeout(saveTimer.current);
         saveTimer.current = undefined;
         await api.updateMeeting(id, { notes });
       }
-      const md = kind === "local" ? await api.summarizeLocal(id) : await api.summarizeClaude(id);
-      setDetail((d) => (d ? { ...d, meeting: { ...d.meeting, summary: md, summary_source: kind } } : d));
+      const md = kind === "local" ? await api.summarizeLocal(id) : await api.summarizeAi(id);
+      setDetail((d) => (d ? { ...d, meeting: { ...d.meeting, summary: md, summary_source: kind === "local" ? "local" : status.ai_provider } } : d));
       setTab("summary");
       onChanged();
     });
@@ -283,24 +293,31 @@ export default function MeetingView({ id, status, onError, onChanged, onDeleted,
                   Local summary
                 </button>
                 <button
-                  onClick={() => summarize("claude")}
+                  onClick={() => summarize("ai")}
                   disabled={!!busy || !aiOn || (!detail.segments.length && !notes.trim())}
                   className="flex items-center gap-1.5 text-[12.5px] bg-stone-900 text-white rounded-md px-3 py-1.5 hover:bg-stone-800 disabled:opacity-40"
-                  title={aiOn ? "Sends your notes and the transcript text (never audio) to Claude" : "Optional: turn on AI in Settings"}
+                  title={
+                    !aiOn
+                      ? "Optional: turn on AI in Settings"
+                      : status.ai_local_only
+                        ? `Runs on this computer with ${status.ai_provider_name}. Nothing leaves your machine.`
+                        : `Sends your notes and transcript text (never audio) to ${status.ai_provider_name}`
+                  }
                 >
-                  {busy === "claude" ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
-                  Enhance with Claude
+                  {busy === "ai" ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
+                  {aiOn ? `Enhance with ${status.ai_provider_name}` : "Enhance with AI"}
                 </button>
               </div>
               {!aiOn && (
                 <p className="text-xs text-stone-400 mb-4">
-                  Claude enhancement is optional and off. Turn it on in Settings → AI to merge your notes with the transcript.
+                  AI enhancement is optional and off. Turn it on in Settings → AI to use a local model (Ollama, LM Studio…), an AI app
+                  already on this computer (Claude Code, Codex, Gemini CLI) or the Claude API.
                 </p>
               )}
               {m.summary ? (
                 <>
                   <div className="text-[11px] text-stone-400 mb-2">
-                    {m.summary_source === "claude" ? "Enhanced by Claude (text only)" : m.summary_source === "local" ? "Generated locally" : "Edited"}
+                    {m.summary_source === "local" ? "Generated locally" : m.summary_source === "edited" ? "Edited" : m.summary_source ? `Enhanced with ${SOURCE_NAMES[m.summary_source] ?? m.summary_source}` : ""}
                   </div>
                   <Md>{m.summary}</Md>
                 </>

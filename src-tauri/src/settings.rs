@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -28,8 +29,19 @@ pub struct Settings {
     pub hide_from_screen_share: bool,
     /// Show the floating always-on-top recorder while recording.
     pub show_mini_recorder: bool,
-    /// Optional cloud features (Claude). Off by default: nothing leaves the machine.
+    /// Optional AI features (summaries, Ask). Off by default.
     pub ai_enabled: bool,
+    /// Which provider: ollama, openai_compat, claude_code, codex, gemini, claude_api.
+    pub ai_provider: String,
+    /// Model per provider (empty = the provider's default).
+    pub ai_models: HashMap<String, String>,
+    pub ollama_url: String,
+    /// OpenAI-compatible local server (LM Studio, llama.cpp, Jan, vLLM…), including /v1.
+    pub openai_url: String,
+    /// Only needed if your local server requires one.
+    pub openai_key: String,
+    /// Context window requested from Ollama (transcripts are long).
+    pub ai_context_tokens: u32,
     pub claude_model: String,
 }
 
@@ -51,6 +63,12 @@ impl Default for Settings {
             hide_from_screen_share: true,
             show_mini_recorder: true,
             ai_enabled: false,
+            ai_provider: String::new(),
+            ai_models: HashMap::new(),
+            ollama_url: "http://127.0.0.1:11434".into(),
+            openai_url: "http://127.0.0.1:1234/v1".into(),
+            openai_key: String::new(),
+            ai_context_tokens: 32768,
             claude_model: "claude-sonnet-4-6".into(),
         }
     }

@@ -1,3 +1,4 @@
+mod ai;
 mod audio;
 mod commands;
 mod db;
@@ -96,7 +97,9 @@ pub fn run() {
             commands::stop_recording,
             commands::retranscribe,
             commands::summarize_local,
-            commands::summarize_claude,
+            commands::summarize_ai,
+            commands::detect_ai,
+            commands::test_ai,
             commands::ask_meeting,
             commands::export_markdown,
             commands::show_main,
