@@ -25,3 +25,7 @@ recordings/
 *.mp3
 *.m4a
 transcripts/
+dist/
+src-tauri/target/
+src-tauri/gen/schemas
+*.log

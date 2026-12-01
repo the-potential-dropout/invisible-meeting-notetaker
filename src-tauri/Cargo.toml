@@ -1,0 +1,58 @@
+[package]
+name = "invisible-meeting-notetaker"
+version = "0.1.0"
+description = "Local-first, bot-free meeting notetaker"
+edition = "2021"
+license = "MIT"
+
+[lib]
+name = "imn_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+thiserror = "2"
+parking_lot = "0.12"
+crossbeam-channel = "0.5"
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1", features = ["v4"] }
+log = "0.4"
+num_cpus = "1"
+
+# Audio
+cpal = "0.18"
+rubato = "5"
+hound = "3.5"
+
+# Local transcription (whisper.cpp)
+whisper-rs = "0.16"
+
+# Storage
+rusqlite = { version = "0.43", features = ["bundled"] }
+keyring = "4"
+
+# Networking (model downloads + Claude API, text only)
+reqwest = { version = "0.13", default-features = false, features = ["json", "stream", "rustls"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs", "io-util"] }
+futures-util = "0.3"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+whisper-rs = { version = "0.16", features = ["metal"] }
+screencapturekit = "12"
+
+[features]
+default = []
+# Opt-in GPU backends for Windows/Linux (need the matching SDK installed).
+vulkan = ["whisper-rs/vulkan"]
+cuda = ["whisper-rs/cuda"]
+
+[profile.release]
+lto = "thin"
+codegen-units = 4

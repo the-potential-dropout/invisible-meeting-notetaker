@@ -1,29 +1,183 @@
-# invisible-meeting-notetaker
+# Invisible Meeting Notetaker
 
-An open source meeting notetaker that runs quietly on your own machine — no bot joins the call.
+A local-first, open source meeting notetaker for **Windows, macOS and Linux**. No bot joins your call.
 
-It captures your system audio and microphone locally, transcribes the conversation, and turns it into clean notes, decisions, and action items.
+It records your **microphone** and your **computer's audio** at the same time, transcribes both **on your own machine** with [whisper.cpp](https://github.com/ggml-org/whisper.cpp), and keeps every transcript in a searchable local vault. AI summaries are optional.
 
-## Goals
+- 🎙️ **Two channels, no diarization needed.** Your mic is `[Me]` and system audio is `[Others]`, so the transcript always knows which side spoke.
+- 🔒 **Audio never leaves your computer.** Transcription is 100% offline. Audio can be deleted right after transcription.
+- 🎯 **Transcript quality first.** Live captions while you talk, then a **high-accuracy pass** over the full recording when you stop (see [below](#how-transcription-works)).
+- 🔎 **Searchable vault.** Every meeting, note and transcript is stored in local SQLite with full-text search (FTS5).
+- 📝 **Scratchpad notes** in Markdown, next to the live transcript.
+- 🧾 **Summaries are optional.** A fully local summary is built in. Claude enhancement and "Ask this meeting" are opt-in, send **text only**, and are off by default.
+- 🫥 **Invisible.** The app hides its own windows from screen sharing (Windows & macOS), lives in the system tray, and has a small floating recorder.
 
-- **No meeting bot** — nothing extra appears in the participant list.
-- **Local-first** — audio and transcripts stay on your device by default.
-- **Works with any app** — Zoom, Google Meet, Teams, Slack huddles, phone calls via your computer.
-- **Useful output** — summaries, decisions, and action items, not just raw transcripts.
+---
 
-## Status
+## Install
 
-Early stage. Contributions and ideas are welcome — open an issue to get started.
+Download the installer for your system from the [Releases page](../../releases):
+
+| System | File |
+|---|---|
+| Windows 10/11 | `*_x64-setup.exe` (or `.msi`) |
+| macOS 13+ (Apple Silicon) | `*_aarch64.dmg` |
+| macOS 13+ (Intel) | `*_x64.dmg` |
+| Linux | `.AppImage`, `.deb` or `.rpm` |
+
+On first launch the app asks you to download one speech model (once). After that it works offline.
+
+### Pin it to your taskbar / dock
+
+- **Windows:** open the app, then right-click its icon in the taskbar → **Pin to taskbar**. (You can also find it in the Start menu → right-click → **Pin to taskbar**.)
+- **macOS:** open the app, then right-click its icon in the Dock → **Options → Keep in Dock**.
+- **Linux (GNOME/KDE):** open the app, right-click its icon in the dock/panel → **Add to Favorites / Pin to Task Manager**.
+
+Closing the main window keeps the app running in the system tray (menu bar on macOS), so recording never stops by accident. Use **Quit** from the tray menu to exit.
+
+### Permissions
+
+| System | What to allow |
+|---|---|
+| Windows | Microphone access (Settings → Privacy & security → Microphone → *Let desktop apps access your microphone*). System audio uses WASAPI loopback: no drivers or virtual cables. |
+| macOS | **Microphone**, and **Screen & System Audio Recording** (System Settings → Privacy & Security). Only audio is captured, never video. Restart the app after granting. |
+| Linux | Needs PulseAudio or PipeWire (with `pipewire-pulse`) and `parec` (package `pulseaudio-utils`). System audio comes from your output's *monitor* source. |
+
+---
+
+## How transcription works
+
+```
+ Microphone ──► 16 kHz mono ─┐                       ┌─► live captions (greedy decoding, 2–10 s chunks)
+                             ├─► voice activity ─────┤
+ System audio ─► 16 kHz mono ┘   detection           └─► full recording ─► high-accuracy pass when you stop
+                                                                            (≤28 s windows + beam search)
+```
+
+1. **Capture.** Each channel is captured natively (WASAPI loopback on Windows, ScreenCaptureKit on macOS, the PulseAudio/PipeWire monitor on Linux), downmixed and resampled to 16 kHz mono with an FFT resampler (`rubato`).
+2. **Live captions.** An adaptive, energy-based voice detector cuts each channel into 2–10 second chunks at natural pauses, and throws silence away (silence is what makes whisper invent text). Each chunk is decoded with temperature fallback, using your **custom vocabulary** and that speaker's recent text as context.
+3. **High-accuracy pass.** When you stop, the full recording of each channel is cut at pauses into longer windows (up to ~28 s) and re-transcribed with **beam search (5 beams)**, each window conditioned on the text before it. Timestamps stay anchored to the real audio. This replaces the live captions and fixes most of their mistakes.
+4. **Clean-up.** Known whisper artefacts ("Thanks for watching!", `[BLANK_AUDIO]`, runaway repeats) are filtered out. If you use speakers instead of headphones, lines your mic picked up from the other side are removed from `[Me]`.
+
+You can also correct any line by double-clicking it.
+
+**Tips for the best transcripts**
+- Pick a bigger model if your machine can handle it. `large-v3-turbo` (or its quantized `q5_0` version) is the most accurate. `small.en` is the best choice for CPU-only laptops.
+- Add names, products and acronyms under **Settings → Transcription → Custom vocabulary**.
+- Set the meeting language explicitly instead of auto-detect.
+- Turn on **Keep audio** if you'd like to re-transcribe old meetings later with a better model.
+
+### Models
+
+| Model | Size | Notes |
+|---|---|---|
+| `base.en` | 142 MB | Fastest, least accurate |
+| `small.en` | 466 MB | **Recommended** for English on most machines |
+| `medium.en` | 1.5 GB | More accurate; needs a GPU or a fast CPU |
+| `large-v3-turbo` | 1.6 GB | Most accurate, 99 languages |
+| `large-v3-turbo-q5_0` | 574 MB | Near-large accuracy at a third of the size |
+| `small` | 466 MB | Multilingual |
+
+Models are downloaded from Hugging Face (`ggerganov/whisper.cpp`) into the app's data folder.
+
+---
+
+## Optional: summaries and Claude
+
+Under each meeting, the **Summary** tab offers:
+
+- **Local summary:** an extractive summary, decisions and action items, computed on your machine. Nothing is sent anywhere.
+- **Enhance with Claude** (opt-in): sends your notes and the transcript **text** (never audio) to the Anthropic API. Claude merges your rough notes with details from the transcript and returns *Enhanced Notes*, an *Executive Summary*, *Key Decisions* and *Action Items*.
+- **Ask** (opt-in): chat with one meeting's transcript.
+
+To turn these on: **Settings → AI (optional)** → enable, then paste your Anthropic API key. The key is stored in your OS keychain (Keychain, Credential Manager or Secret Service). The default model is `claude-sonnet-4-6`, and you can change it there.
+
+---
+
+## Build from source
+
+### Prerequisites (all platforms)
+
+- [Rust](https://rustup.rs) (stable)
+- [Node.js](https://nodejs.org) 20+
+- [CMake](https://cmake.org/download/) 3.20+
+- **LLVM / libclang** (used to generate the whisper.cpp bindings)
+
+### Windows
+- Visual Studio 2022 Build Tools with **Desktop development with C++**
+- LLVM: `winget install LLVM.LLVM` (or set `LIBCLANG_PATH` to a folder that contains `libclang.dll`)
+- WebView2 is preinstalled on Windows 10/11.
+- If you hit *path too long* errors from MSBuild, clone into a short path (e.g. `C:\src\imn`) or set `CARGO_TARGET_DIR=C:\t`.
+
+### macOS
+- Xcode Command Line Tools: `xcode-select --install`
+- CMake: `brew install cmake`
+- Metal GPU acceleration is enabled automatically.
+
+### Linux (Debian/Ubuntu)
+```bash
+sudo apt install libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf \
+  libasound2-dev libclang-dev cmake build-essential pulseaudio-utils
+```
+
+### Run and build
+```bash
+npm install
+npm run tauri dev       # run in development
+npm run tauri build     # build installers into src-tauri/target/release/bundle/
+```
+
+### GPU acceleration
+
+| Platform | Backend | How |
+|---|---|---|
+| macOS (Apple Silicon) | Metal | On by default |
+| Windows / Linux | Vulkan | Install the [Vulkan SDK](https://vulkan.lunarg.com/), then `npm run tauri build -- --features vulkan` |
+| Windows / Linux | CUDA | Install the CUDA toolkit, then `npm run tauri build -- --features cuda` |
+
+The sidebar shows the active backend (e.g. "Metal GPU active" or "CPU mode").
+
+### Tests
+```bash
+cargo test --lib --manifest-path src-tauri/Cargo.toml
+```
+
+---
+
+## Project layout
+
+```
+src-tauri/src/
+  audio/capture.rs    mic + system audio capture (WASAPI loopback / ScreenCaptureKit / PulseAudio monitor)
+  audio/resample.rs   streaming FFT resampler → 16 kHz mono
+  audio/vad.rs        adaptive voice activity detection + chunking
+  recorder.rs         capture → resample → WAV + VAD → whisper, level meters
+  transcriber.rs      whisper.cpp live pass, high-accuracy final pass, hallucination + echo filters
+  models.rs           model catalog + Hugging Face downloader
+  db.rs               SQLite vault + FTS5 search
+  summary.rs          local summary, Markdown export, optional Claude calls (text only)
+  commands.rs         Tauri commands
+  tray.rs             system tray menu
+src/                  React + TypeScript + Tailwind UI
+```
+
+## Data location
+
+| System | Folder |
+|---|---|
+| Windows | `%APPDATA%\app.invisible-meeting-notetaker` |
+| macOS | `~/Library/Application Support/app.invisible-meeting-notetaker` |
+| Linux | `~/.local/share/app.invisible-meeting-notetaker` |
+
+It contains `vault.db` (meetings, transcripts, notes), `settings.json`, `models/`, and `audio/` (only if you keep audio).
 
 ## Consent and legal note
 
-Recording or transcribing conversations may require the consent of some or all participants, depending on where you and they are located. You are responsible for complying with the laws that apply to you and for letting people know when a meeting is being transcribed.
+Recording or transcribing conversations may require the consent of some or all participants, depending on where you and they are located. You are responsible for following the laws that apply to you and for telling people when a meeting is being transcribed. "Invisible" means no bot joins the call. It is not a reason to skip asking.
 
 ## Contributing
 
-1. Fork the repo and create a branch.
-2. Make your change and add tests where it makes sense.
-3. Open a pull request describing what changed and why.
+Issues and pull requests are welcome. Please run `cargo test` and `npm run build` before opening a PR.
 
 ## License
 
