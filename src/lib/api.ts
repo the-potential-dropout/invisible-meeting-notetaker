@@ -16,6 +16,7 @@ export interface Meeting {
   summary_source: string;
   status: "idle" | "recording" | "paused" | "processing" | "done";
   has_audio: boolean;
+  recording_path: string;
 }
 
 export interface Segment {
@@ -75,6 +76,7 @@ export interface Status {
   ai_provider_name: string;
   ai_local_only: boolean;
   data_dir: string;
+  recordings_dir: string;
   platform: string;
 }
 
@@ -101,9 +103,14 @@ export interface Settings {
   final_beam_size: number;
   remove_echo: boolean;
   keep_audio: boolean;
+  recordings_dir: string;
   threads: number;
   hide_from_screen_share: boolean;
   show_mini_recorder: boolean;
+  mini_show_transcript: boolean;
+  meeting_detection: boolean;
+  auto_stop_when_meeting_ends: boolean;
+  launch_at_login: boolean;
   ai_enabled: boolean;
   ai_provider: string;
   ai_models: Record<string, string>;
@@ -122,6 +129,8 @@ export interface DetectedProvider {
   detail: string;
   models: string[];
   base_url: string | null;
+  signed_in: boolean | null;
+  installed: boolean;
 }
 
 export interface AiTest {
@@ -166,8 +175,6 @@ export const api = {
   getSettings: () => invoke<Settings>("get_settings"),
   saveSettings: (settings: Settings) => invoke<void>("save_settings", { settings }),
   listDevices: () => invoke<DeviceList>("list_devices"),
-  setApiKey: (key: string) => invoke<void>("set_api_key", { key }),
-  clearApiKey: () => invoke<void>("clear_api_key"),
   createMeeting: (title?: string) => invoke<Meeting>("create_meeting", { title: title ?? null }),
   listMeetings: () => invoke<Meeting[]>("list_meetings"),
   search: (query: string) => invoke<SearchHit[]>("search_meetings", { query }),
@@ -184,7 +191,16 @@ export const api = {
   summarizeLocal: (id: string) => invoke<string>("summarize_local", { id }),
   summarizeAi: (id: string) => invoke<string>("summarize_ai", { id }),
   detectAi: () => invoke<DetectedProvider[]>("detect_ai"),
-  testAi: () => invoke<AiTest>("test_ai"),
+  testAi: (provider?: string, model?: string) => invoke<AiTest>("test_ai", { provider: provider ?? null, model: model ?? null }),
+  aiOpenInstall: (id: string) => invoke<void>("ai_open_install", { id }),
+  aiOpenTerminal: (action: string) => invoke<string>("ai_open_terminal", { action }),
+  aiStartOllama: () => invoke<void>("ai_start_ollama"),
+  aiOllamaPull: (model: string) => invoke<void>("ai_ollama_pull", { model }),
+  setSecret: (name: "anthropic" | "openai", key: string) => invoke<void>("set_secret", { name, key }),
+  clearSecret: (name: "anthropic" | "openai") => invoke<void>("clear_secret", { name }),
+  openRecordingsFolder: () => invoke<string>("open_recordings_folder"),
+  revealRecording: (id: string) => invoke<void>("reveal_recording", { id }),
+  pickRecordingsFolder: () => invoke<string | null>("pick_recordings_folder"),
   ask: (id: string, question: string) => invoke<ChatMessage[]>("ask_meeting", { id, question }),
   exportMarkdown: (id: string, path: string) => invoke<void>("export_markdown", { id, path }),
   showMain: () => invoke<void>("show_main"),

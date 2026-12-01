@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Mic, Plus, Search, Settings as Gear, Cpu, Zap, X } from "lucide-react";
+import { Mic, Plus, Search, Settings as Gear, Cpu, Zap, X, FolderOpen } from "lucide-react";
 import { api, fmtTs, type Meeting, type SearchHit, type Status } from "../lib/api";
 
 interface Props {
@@ -179,6 +179,14 @@ export default function Sidebar({ meetings, selected, status, onSelect, onNew, o
           {status.hardware.gpu ? `${status.hardware.backend} active` : `CPU mode · ${status.hardware.threads} threads`}
         </span>
         <span className="flex-1" />
+        <button
+          onClick={() => api.openRecordingsFolder().catch(() => {})}
+          className="flex items-center gap-1 text-[11.5px] px-2 py-1 rounded-md hover:bg-stone-200 text-stone-600"
+          title={`Open the recordings folder
+${status.recordings_dir}`}
+        >
+          <FolderOpen size={14} /> Recordings
+        </button>
         <button onClick={onSettings} className="p-1.5 rounded-md hover:bg-stone-200 text-stone-500" title="Settings">
           <Gear size={16} />
         </button>

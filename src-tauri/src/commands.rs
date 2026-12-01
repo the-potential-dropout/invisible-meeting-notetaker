@@ -28,6 +28,7 @@ pub struct Status {
     pub ai_provider_name: String,
     pub ai_local_only: bool,
     pub data_dir: String,
+    pub recordings_dir: String,
     pub platform: String,
 }
 
@@ -50,6 +51,7 @@ pub fn get_status(app: AppHandle) -> Status {
         ai_provider_name: crate::ai::provider_name(&s.ai_provider).into(),
         ai_local_only: crate::ai::is_local_only(&s.ai_provider),
         data_dir: st.dir.to_string_lossy().into(),
+        recordings_dir: st.recordings_root().to_string_lossy().into(),
         platform: std::env::consts::OS.into(),
     }
 }
@@ -104,6 +106,7 @@ pub fn save_settings(app: AppHandle, settings: Settings) -> CmdResult<()> {
     settings.save(&st.dir).map_err(err)?;
     *st.settings.write() = settings;
     apply_content_protection(&app);
+    crate::apply_autostart(&app);
     Ok(())
 }
 
@@ -112,18 +115,6 @@ pub fn list_devices() -> crate::audio::capture::DeviceList {
     crate::audio::capture::list_devices()
 }
 
-#[tauri::command]
-pub fn set_api_key(key: String) -> CmdResult<()> {
-    if !key.trim().starts_with("sk-ant-") {
-        return Err("That doesn't look like an Anthropic API key (it should start with sk-ant-).".into());
-    }
-    secrets::set_api_key(&key).map_err(err)
-}
-
-#[tauri::command]
-pub fn clear_api_key() {
-    secrets::clear_api_key();
-}
 
 // ---------------------------------------------------------------- meetings
 
@@ -176,6 +167,16 @@ pub struct MeetingUpdate {
 pub fn update_meeting(app: AppHandle, id: String, update: MeetingUpdate) -> CmdResult<()> {
     let db = &app.state::<AppState>().db;
     db.update_title_notes(&id, update.title.as_deref(), update.notes.as_deref()).map_err(err)?;
+    if update.title.is_some() {
+        // Keep recording file names in step with the meeting title.
+        if let Some(m) = db.get_meeting(&id).map_err(err)? {
+            let paths = crate::recordings::decode_paths(&m.recording_path);
+            if !paths.is_empty() {
+                let renamed = crate::recordings::rename_all(&paths, &m);
+                let _ = db.set_recording_path(&id, &crate::recordings::encode_paths(&renamed));
+            }
+        }
+    }
     if let Some(s) = update.summary {
         let src = db.get_meeting(&id).map_err(err)?.map(|m| m.summary_source).unwrap_or_default();
         db.set_summary(&id, &s, if src.is_empty() { "edited" } else { &src }).map_err(err)?;
@@ -197,6 +198,11 @@ pub fn delete_meeting(app: AppHandle, id: String) -> CmdResult<()> {
         return Err("Stop the recording first.".into());
     }
     let _ = std::fs::remove_dir_all(st.audio_dir(&id));
+    if let Ok(Some(m)) = st.db.get_meeting(&id) {
+        for p in crate::recordings::decode_paths(&m.recording_path) {
+            let _ = std::fs::remove_file(p);
+        }
+    }
     st.db.delete_meeting(&id).map_err(err)
 }
 
@@ -243,15 +249,30 @@ pub fn show_main_window(app: &AppHandle) {
     }
 }
 
-fn show_mini(app: &AppHandle) {
+const OVERLAY_W: f64 = 360.0;
+
+fn overlay_height(app: &AppHandle) -> f64 {
+    let st = app.state::<AppState>();
+    let recording = st.recorder.lock().is_some();
+    if recording {
+        if st.settings.read().mini_show_transcript { 260.0 } else { 76.0 }
+    } else {
+        92.0 // "Meeting detected" prompt
+    }
+}
+
+/// Show (or resize) the small always-on-top window: meeting prompt, or recorder + live transcript.
+pub fn show_overlay(app: &AppHandle) {
     let protect = app.state::<AppState>().settings.read().hide_from_screen_share;
+    let h = overlay_height(app);
     if let Some(w) = app.get_webview_window("mini") {
+        let _ = w.set_size(tauri::LogicalSize::new(OVERLAY_W, h));
         let _ = w.show();
         return;
     }
     let mut builder = WebviewWindowBuilder::new(app, "mini", WebviewUrl::App("index.html#mini".into()))
-        .title("Recorder")
-        .inner_size(300.0, 76.0)
+        .title("GenZineers")
+        .inner_size(OVERLAY_W, h)
         .resizable(false)
         .decorations(false)
         .always_on_top(true)
@@ -261,15 +282,90 @@ fn show_mini(app: &AppHandle) {
     if let Ok(Some(mon)) = app.primary_monitor() {
         let scale = mon.scale_factor();
         let size = mon.size().to_logical::<f64>(scale);
-        builder = builder.position(size.width - 320.0, 48.0);
+        builder = builder.position(size.width - OVERLAY_W - 20.0, 48.0);
     }
     let _ = builder.build();
 }
 
-fn hide_mini(app: &AppHandle) {
-    if let Some(w) = app.get_webview_window("mini") {
-        let _ = w.close();
+/// Close the overlay unless it still has something to show.
+pub fn hide_overlay_if_idle(app: &AppHandle) {
+    let st = app.state::<AppState>();
+    let busy = st.recorder.lock().is_some() || st.watch.lock().prompt.is_some();
+    if !busy {
+        if let Some(w) = app.get_webview_window("mini") {
+            let _ = w.close();
+        }
     }
+}
+
+fn show_mini(app: &AppHandle) {
+    show_overlay(app);
+}
+
+fn hide_mini(app: &AppHandle) {
+    hide_overlay_if_idle(app);
+}
+
+#[derive(Serialize)]
+pub struct OverlayState {
+    pub prompt: Option<crate::meeting_watch::MicUser>,
+    pub recording: Option<RecorderStatus>,
+    pub show_transcript: bool,
+}
+
+#[tauri::command]
+pub fn get_overlay(app: AppHandle) -> OverlayState {
+    let st = app.state::<AppState>();
+    let recording = st.recorder.lock().as_ref().map(|r| r.status());
+    let prompt = st.watch.lock().prompt.clone();
+    let show_transcript = st.settings.read().mini_show_transcript;
+    OverlayState { prompt, recording, show_transcript }
+}
+
+/// "Record" on the meeting-detected prompt: new meeting named after the app, start recording.
+#[tauri::command]
+pub async fn overlay_record(app: AppHandle) -> CmdResult<String> {
+    let st = app.state::<AppState>();
+    let detected = st.watch.lock().prompt.take();
+    let title = match &detected {
+        Some(d) if d.app == "Browser meeting" => chrono::Local::now().format("Web meeting · %b %-d, %-I:%M %p").to_string(),
+        Some(d) => format!("{} meeting · {}", d.app, chrono::Local::now().format("%b %-d, %-I:%M %p")),
+        None => default_title(),
+    };
+    let m = st.db.create_meeting(&title).map_err(err)?;
+    let app2 = app.clone();
+    let id = m.id.clone();
+    tauri::async_runtime::spawn_blocking(move || start(&app2, &id)).await.map_err(err)??;
+    if let Some(d) = detected {
+        st.watch.lock().auto_key = Some(d.key);
+    }
+    show_overlay(&app);
+    let _ = app.emit("navigate-meeting", m.id.clone());
+    Ok(m.id)
+}
+
+#[tauri::command]
+pub fn overlay_dismiss(app: AppHandle) {
+    let st = app.state::<AppState>();
+    {
+        let mut w = st.watch.lock();
+        if let Some(p) = w.prompt.take() {
+            w.dismissed.insert(p.key);
+        }
+    }
+    hide_overlay_if_idle(&app);
+}
+
+#[tauri::command]
+pub fn set_overlay_transcript(app: AppHandle, show: bool) -> CmdResult<()> {
+    let st = app.state::<AppState>();
+    {
+        let mut s = st.settings.write();
+        s.mini_show_transcript = show;
+        s.save(&st.dir).map_err(err)?;
+    }
+    show_overlay(&app);
+    Ok(())
 }
 
 pub fn start(app: &AppHandle, meeting_id: &str) -> Result<(), String> {
@@ -343,6 +439,13 @@ struct MeetingUpdated {
 pub fn stop(app: &AppHandle) -> Result<Option<String>, String> {
     let st = app.state::<AppState>();
     let Some(rec) = st.recorder.lock().take() else { return Ok(None) };
+    {
+        // Don't re-offer to record a call the user just stopped recording.
+        let mut w = st.watch.lock();
+        w.prompt = None;
+        w.auto_key = None;
+        w.dismissed.extend(crate::meeting_watch::meeting_mic_users().into_iter().map(|u| u.key));
+    }
     let meeting_id = rec.meeting_id.clone();
     let audio_dir = rec.audio_dir.clone();
     let _ = st.db.set_status(&meeting_id, "processing");
@@ -362,7 +465,9 @@ pub fn stop(app: &AppHandle) -> Result<Option<String>, String> {
         if s.final_pass {
             finalize_take(&app, &id, &audio_dir, &s);
         }
-        if !s.keep_audio {
+        if s.keep_audio {
+            export_recording(&app, &id, &audio_dir);
+        } else {
             let _ = std::fs::remove_dir_all(&audio_dir);
             let any_left = std::fs::read_dir(st.audio_dir(&id)).map(|mut d| d.next().is_some()).unwrap_or(false);
             if !any_left {
@@ -521,10 +626,16 @@ pub struct AiTest {
     pub millis: u128,
 }
 
-/// Send a tiny prompt to the selected provider to check it works.
+/// Send a tiny prompt to a provider (the selected one by default) to check it works.
 #[tauri::command]
-pub async fn test_ai(app: AppHandle) -> CmdResult<AiTest> {
+pub async fn test_ai(app: AppHandle, provider: Option<String>, model: Option<String>) -> CmdResult<AiTest> {
     let mut s = app.state::<AppState>().settings.read().clone();
+    if let Some(p) = provider.filter(|p| !p.is_empty()) {
+        s.ai_provider = p;
+    }
+    if let Some(m) = model {
+        s.ai_models.insert(s.ai_provider.clone(), m);
+    }
     if s.ai_provider.is_empty() {
         return Err("Choose an AI provider first.".into());
     }
@@ -543,6 +654,79 @@ pub async fn test_ai(app: AppHandle) -> CmdResult<AiTest> {
 }
 
 #[tauri::command]
+pub fn ai_open_install(id: String) -> CmdResult<()> {
+    let url = crate::ai::install_url(&id).ok_or("No install page for this provider")?;
+    crate::ai::open_url(url).map_err(err)
+}
+
+#[tauri::command]
+pub fn ai_open_terminal(action: String) -> CmdResult<String> {
+    crate::ai::open_terminal(&action).map_err(err)?;
+    Ok(crate::ai::terminal_command(&action).unwrap_or_default().to_string())
+}
+
+#[tauri::command]
+pub async fn ai_start_ollama(app: AppHandle) -> CmdResult<()> {
+    let base = app.state::<AppState>().settings.read().ollama_url.clone();
+    crate::ai::start_ollama(&base).await.map_err(err)
+}
+
+#[tauri::command]
+pub async fn ai_ollama_pull(app: AppHandle, model: String) -> CmdResult<()> {
+    let base = app.state::<AppState>().settings.read().ollama_url.clone();
+    let model = model.trim().to_string();
+    if model.is_empty() || model.contains(char::is_whitespace) {
+        return Err("Enter a model name like qwen3:8b".into());
+    }
+    let app2 = app.clone();
+    let r = crate::ai::ollama_pull(&base, &model, move |p| {
+        let _ = app2.emit("ollama-pull-progress", p);
+    })
+    .await;
+    let _ = app.emit(
+        "ollama-pull-progress",
+        crate::ai::PullProgress {
+            model: model.clone(),
+            status: if r.is_ok() { "success".into() } else { "error".into() },
+            completed: 0,
+            total: 0,
+            done: true,
+            error: r.as_ref().err().map(|e| e.to_string()),
+        },
+    );
+    r.map_err(err)
+}
+
+#[tauri::command]
+pub fn set_secret(name: String, key: String) -> CmdResult<()> {
+    let key = key.trim();
+    match name.as_str() {
+        "anthropic" => {
+            if !key.starts_with("sk-ant-") {
+                return Err("That doesn't look like an Anthropic API key (it starts with sk-ant-).".into());
+            }
+            secrets::set(secrets::ANTHROPIC, key).map_err(err)
+        }
+        "openai" => {
+            if !key.starts_with("sk-") {
+                return Err("That doesn't look like an OpenAI API key (it starts with sk-).".into());
+            }
+            secrets::set(secrets::OPENAI, key).map_err(err)
+        }
+        _ => Err("unknown key".into()),
+    }
+}
+
+#[tauri::command]
+pub fn clear_secret(name: String) {
+    match name.as_str() {
+        "anthropic" => secrets::clear(secrets::ANTHROPIC),
+        "openai" => secrets::clear(secrets::OPENAI),
+        _ => {}
+    }
+}
+
+#[tauri::command]
 pub fn export_markdown(app: AppHandle, id: String, path: String) -> CmdResult<()> {
     let db = &app.state::<AppState>().db;
     let m = db.get_meeting(&id).map_err(err)?.ok_or("Meeting not found")?;
@@ -553,6 +737,95 @@ pub fn export_markdown(app: AppHandle, id: String, path: String) -> CmdResult<()
 #[tauri::command]
 pub fn show_main(app: AppHandle) {
     show_main_window(&app);
+}
+
+/// Mix a finished take into a dated, readable file in the Recordings folder.
+fn export_recording(app: &AppHandle, id: &str, take: &std::path::Path) {
+    let st = app.state::<AppState>();
+    let Ok(Some(m)) = st.db.get_meeting(id) else { return };
+    let mut paths = crate::recordings::decode_paths(&m.recording_path);
+    paths.retain(|p| p.exists());
+    let takes = list_takes(&st.audio_dir(id));
+    let part = if takes.len() > 1 { takes.iter().position(|(t, _)| t == take).map(|i| i + 1) } else { None };
+    // When a second take appears, label the first file "(part 1)".
+    if part == Some(2) && paths.len() == 1 {
+        let first = &paths[0];
+        if let (Some(dir), Some(stem)) = (first.parent(), first.file_stem()) {
+            let renamed = dir.join(format!("{} (part 1).wav", stem.to_string_lossy()));
+            if std::fs::rename(first, &renamed).is_ok() {
+                paths[0] = renamed;
+            }
+        }
+    }
+    match crate::recordings::export_take(&st.recordings_root(), &m, take, part) {
+        Ok(Some(p)) => {
+            paths.push(p);
+            let _ = st.db.set_recording_path(id, &crate::recordings::encode_paths(&paths));
+        }
+        Ok(None) => {}
+        Err(e) => {
+            let _ = app.emit("app-error", format!("Couldn't save the recording file: {e}"));
+        }
+    }
+}
+
+/// On startup: export kept audio from meetings recorded before recordings existed.
+pub fn backfill_recordings(app: AppHandle) {
+    std::thread::spawn(move || {
+        let st = app.state::<AppState>();
+        if !st.settings.read().keep_audio {
+            return;
+        }
+        let Ok(meetings) = st.db.list_meetings() else { return };
+        for m in meetings.into_iter().filter(|m| m.has_audio && m.recording_path.trim().is_empty() && m.status == "done") {
+            for (take, _) in list_takes(&st.audio_dir(&m.id)) {
+                export_recording(&app, &m.id, &take);
+            }
+        }
+    });
+}
+
+#[tauri::command]
+pub fn open_recordings_folder(app: AppHandle) -> CmdResult<String> {
+    let root = app.state::<AppState>().recordings_root();
+    std::fs::create_dir_all(&root).map_err(err)?;
+    crate::recordings::reveal(&root).map_err(err)?;
+    Ok(root.to_string_lossy().into())
+}
+
+/// Show this meeting's recording selected in Explorer / Finder.
+#[tauri::command]
+pub fn reveal_recording(app: AppHandle, id: String) -> CmdResult<()> {
+    let st = app.state::<AppState>();
+    let m = st.db.get_meeting(&id).map_err(err)?.ok_or("Meeting not found")?;
+    let path = crate::recordings::decode_paths(&m.recording_path).into_iter().find(|p| p.exists());
+    match path {
+        Some(p) => crate::recordings::reveal(&p).map_err(err),
+        None => Err("This meeting has no saved recording. Turn on \"Keep audio\" in Settings → Privacy & storage to save recordings.".into()),
+    }
+}
+
+/// Let the user choose a different Recordings folder; existing files stay where they are.
+#[tauri::command]
+pub async fn pick_recordings_folder(app: AppHandle) -> CmdResult<Option<String>> {
+    use tauri_plugin_dialog::DialogExt;
+    let start = app.state::<AppState>().recordings_root();
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.dialog()
+        .file()
+        .set_title("Choose where to save recordings")
+        .set_directory(start)
+        .pick_folder(move |p| {
+            let _ = tx.send(p);
+        });
+    let Some(folder) = rx.await.map_err(err)? else { return Ok(None) };
+    let path = folder.into_path().map_err(err)?;
+    let st = app.state::<AppState>();
+    let mut s = st.settings.read().clone();
+    s.recordings_dir = path.to_string_lossy().into();
+    s.save(&st.dir).map_err(err)?;
+    *st.settings.write() = s;
+    Ok(Some(path.to_string_lossy().into()))
 }
 
 #[tauri::command]

@@ -460,7 +460,14 @@ pub fn spawn_live_worker(
 
 pub fn read_wav(path: &Path) -> Result<Vec<f32>> {
     let mut reader = hound::WavReader::open(path)?;
-    Ok(reader.samples::<f32>().filter_map(|s| s.ok()).collect())
+    let spec = reader.spec();
+    Ok(match spec.sample_format {
+        hound::SampleFormat::Float => reader.samples::<f32>().filter_map(|s| s.ok()).collect(),
+        hound::SampleFormat::Int => {
+            let scale = (1i64 << (spec.bits_per_sample - 1)) as f32;
+            reader.samples::<i32>().filter_map(|s| s.ok()).map(|s| s as f32 / scale).collect()
+        }
+    })
 }
 
 /// Run the high-accuracy pass over a meeting's saved audio and replace the live transcript.

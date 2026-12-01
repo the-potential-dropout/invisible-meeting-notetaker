@@ -103,8 +103,8 @@ fn spawn_processor(
     let spec = hound::WavSpec {
         channels: 1,
         sample_rate: TARGET_SAMPLE_RATE,
-        bits_per_sample: 32,
-        sample_format: hound::SampleFormat::Float,
+        bits_per_sample: 16,
+        sample_format: hound::SampleFormat::Int,
     };
     let mut wav = hound::WavWriter::create(&wav_path, spec)?;
     Ok(std::thread::Builder::new()
@@ -113,7 +113,7 @@ fn spawn_processor(
             let mut vad = VadChunker::new(channel);
             let handle = |samples: Vec<f32>, vad: &mut VadChunker, wav: &mut hound::WavWriter<std::io::BufWriter<std::fs::File>>| {
                 for s in &samples {
-                    let _ = wav.write_sample(*s);
+                    let _ = wav.write_sample((s.clamp(-1.0, 1.0) * i16::MAX as f32) as i16);
                 }
                 levels.set(channel, rms(&samples));
                 for chunk in vad.push(&samples) {

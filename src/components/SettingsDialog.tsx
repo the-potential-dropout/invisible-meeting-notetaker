@@ -4,7 +4,7 @@ import { api, errText, type DeviceList, type Settings, type Status } from "../li
 import ModelList from "./ModelList";
 import AiSettings from "./AiSettings";
 
-type Section = "transcription" | "audio" | "privacy" | "ai";
+type Section = "meetings" | "transcription" | "audio" | "privacy" | "ai";
 
 const LANGUAGES: [string, string][] = [
   ["auto", "Auto-detect"], ["en", "English"], ["es", "Spanish"], ["fr", "French"], ["de", "German"],
@@ -49,7 +49,7 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
   const [s, setS] = useState<Settings | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
   const [devices, setDevices] = useState<DeviceList | null>(null);
-  const [section, setSection] = useState<Section>("transcription");
+  const [section, setSection] = useState<Section>("meetings");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -82,6 +82,7 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
       <div className="bg-stone-50 rounded-xl shadow-2xl w-full max-w-3xl h-[80vh] flex overflow-hidden border border-stone-200">
         <div className="w-48 border-r border-stone-200 p-3 space-y-0.5">
           <div className="text-[11px] uppercase tracking-wide text-stone-400 px-3 pb-2">Settings</div>
+          {nav("meetings", "Meetings & startup")}
           {nav("transcription", "Transcription")}
           {nav("audio", "Audio sources")}
           {nav("privacy", "Privacy & storage")}
@@ -89,13 +90,53 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
         </div>
         <div className="flex-1 flex flex-col min-w-0">
           <div className="flex items-center px-6 py-3 border-b border-stone-200">
-            <h2 className="font-semibold text-[15px] capitalize">{section === "ai" ? "AI (optional)" : section === "audio" ? "Audio sources" : section === "privacy" ? "Privacy & storage" : "Transcription"}</h2>
+            <h2 className="font-semibold text-[15px] capitalize">{section === "ai" ? "AI (optional)" : section === "audio" ? "Audio sources" : section === "privacy" ? "Privacy & storage" : section === "meetings" ? "Meetings & startup" : "Transcription"}</h2>
             <span className="flex-1" />
             <button onClick={onClose} className="p-1.5 rounded-md hover:bg-stone-200 text-stone-500">
               <X size={16} />
             </button>
           </div>
           <div className="flex-1 overflow-y-auto scroll-thin px-6 py-3 divide-y divide-stone-200/70">
+            {section === "meetings" && (
+              <>
+                <div className="py-3 text-xs text-stone-600 leading-relaxed">
+                  GenZineers runs quietly in the system tray. When an app starts using your microphone for a call (Zoom, Microsoft
+                  Teams, Google Meet or any browser meeting, Slack, Discord, Webex, Cal.com Video, WhatsApp…), a small window offers
+                  to record. Nothing is recorded until you click <b>Record</b>.
+                </div>
+                <Toggle
+                  checked={s.meeting_detection}
+                  onChange={(v) => update({ meeting_detection: v })}
+                  label="Detect meetings and offer to record"
+                  hint="Checks which apps are using the microphone every 2 seconds. Very light on battery and CPU."
+                />
+                <Toggle
+                  checked={s.launch_at_login}
+                  onChange={(v) => update({ launch_at_login: v })}
+                  label="Start GenZineers when I log in"
+                  hint="Starts hidden in the system tray so it's always ready for your next meeting."
+                />
+                <Toggle
+                  checked={s.auto_stop_when_meeting_ends}
+                  onChange={(v) => update({ auto_stop_when_meeting_ends: v })}
+                  label="Stop recording when the meeting ends"
+                  hint="For recordings started from a detected meeting: stops about 45 seconds after the meeting app stops using the microphone."
+                />
+                <Toggle
+                  checked={s.show_mini_recorder}
+                  onChange={(v) => update({ show_mini_recorder: v })}
+                  label="Show the floating recorder while recording"
+                  hint="A small always-on-top window with the timer, level meters and controls."
+                />
+                <Toggle
+                  checked={s.mini_show_transcript}
+                  onChange={(v) => update({ mini_show_transcript: v })}
+                  label="Show the live transcript in the floating recorder"
+                  hint="Captions appear a few seconds after someone speaks. The full transcript is refined after the meeting."
+                />
+              </>
+            )}
+
             {section === "transcription" && (
               <>
                 <Field label="Speech model" hint={`Runs locally with whisper.cpp · ${status.hardware.gpu ? status.hardware.backend : `CPU, ${status.hardware.threads} threads`}`}>
@@ -191,18 +232,40 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
                   SQLite database.
                 </div>
                 <Toggle
-                  checked={!s.keep_audio}
-                  onChange={(v) => update({ keep_audio: !v })}
-                  label="Delete audio after transcription"
-                  hint="Keeps only text. Turn off to keep the 16 kHz WAV files so you can re-transcribe later with a better model."
+                  checked={s.keep_audio}
+                  onChange={(v) => update({ keep_audio: v })}
+                  label="Keep meeting audio"
+                  hint="Saves each meeting as a dated audio file (e.g. “2026-12-01 14.05 — Weekly sync.wav”) and lets you re-transcribe later. Turn off to keep text only."
                 />
+                <Field label="Recordings folder" hint={status.recordings_dir}>
+                  <div className="flex gap-2">
+                    <button onClick={() => api.openRecordingsFolder().catch((e) => setError(errText(e)))} className="flex items-center gap-1.5 text-xs border border-stone-300 rounded-md px-2.5 py-1.5 hover:bg-white">
+                      <FolderOpen size={13} /> Open folder
+                    </button>
+                    <button
+                      onClick={() =>
+                        api
+                          .pickRecordingsFolder()
+                          .then((p) => {
+                            if (p) {
+                              setS({ ...s, recordings_dir: p });
+                              api.status().then(setStatus);
+                            }
+                          })
+                          .catch((e) => setError(errText(e)))
+                      }
+                      className="text-xs border border-stone-300 rounded-md px-2.5 py-1.5 hover:bg-white"
+                    >
+                      Change…
+                    </button>
+                  </div>
+                </Field>
                 <Toggle
                   checked={s.hide_from_screen_share}
                   onChange={(v) => update({ hide_from_screen_share: v })}
                   label="Hide app windows from screen sharing"
                   hint="Other participants won't see the notetaker if you share your screen. Supported on Windows and macOS."
                 />
-                <Toggle checked={s.show_mini_recorder} onChange={(v) => update({ show_mini_recorder: v })} label="Show floating recorder while recording" />
                 <div className="py-3 text-xs text-stone-500 leading-relaxed">
                   <b className="text-stone-700">GenZineers Notetaker</b> is free for personal, educational and noncommercial use under
                   the PolyForm Noncommercial License 1.0.0. For commercial use, contact us at{" "}

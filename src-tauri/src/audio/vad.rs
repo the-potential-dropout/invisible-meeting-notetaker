@@ -11,11 +11,11 @@
 use super::{rms, Channel, SpeechChunk, TARGET_SAMPLE_RATE};
 
 const FRAME: usize = (TARGET_SAMPLE_RATE as usize) * 30 / 1000; // 30 ms
-pub const LIVE_MIN_CHUNK_S: f32 = 5.0;
-pub const LIVE_MAX_CHUNK_S: f32 = 10.0;
+pub const LIVE_MIN_CHUNK_S: f32 = 3.0;
+pub const LIVE_MAX_CHUNK_S: f32 = 8.0;
 const SHORT_UTTERANCE_S: f32 = 1.2;
 const PAUSE_S: f32 = 0.6;
-const LONG_PAUSE_S: f32 = 1.2;
+const LONG_PAUSE_S: f32 = 0.9;
 const PRE_ROLL_S: f32 = 0.3;
 const ABS_MIN_RMS: f32 = 0.0025;
 

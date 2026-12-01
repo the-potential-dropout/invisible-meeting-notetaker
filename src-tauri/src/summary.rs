@@ -323,7 +323,7 @@ mod tests {
         let m = Meeting {
             id: "m".into(), title: "Sync".into(), created_at: 0, started_at: None, ended_at: None,
             duration_ms: 0, notes: "pricing page".into(), summary: String::new(), summary_source: String::new(),
-            status: "done".into(), has_audio: false,
+            status: "done".into(), has_audio: false, recording_path: String::new(),
         };
         let segs = vec![
             seg("others", 0, "We looked at the pricing page conversion numbers from last month."),

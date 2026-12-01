@@ -1,6 +1,6 @@
 [package]
 name = "genzineers-notetaker"
-version = "0.2.0"
+version = "0.3.0"
 description = "GenZineers Notetaker: local-first, bot-free meeting notetaker"
 authors = ["GenZineers <https://genzineers.com>"]
 homepage = "https://genzineers.com"
@@ -17,6 +17,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = ["tray-icon", "image-png"] }
 tauri-plugin-dialog = "2"
+tauri-plugin-autostart = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 anyhow = "1"
@@ -45,7 +46,12 @@ reqwest = { version = "0.13", default-features = false, features = ["json", "str
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs", "io-util", "process", "time"] }
 futures-util = "0.3"
 
+[target.'cfg(target_os = "windows")'.dependencies]
+winreg = "0.56"
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Media_Audio", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Threading", "Win32_System_Variant"] }
+
 [target.'cfg(target_os = "macos")'.dependencies]
+coreaudio-sys = "0.2"
 whisper-rs = { version = "0.16", features = ["metal"] }
 screencapturekit = "12"
 

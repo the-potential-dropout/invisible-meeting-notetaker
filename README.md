@@ -16,6 +16,8 @@ It records your **microphone** and your **computer's audio** at the same time, t
 - 📝 **Scratchpad notes** in Markdown, next to the live transcript.
 - 🧾 **Summaries are optional.** A fully local summary is built in. AI enhancement and "Ask this meeting" are opt-in, send **text only**, and can use **local open-source models (Ollama, LM Studio…)** or **AI apps already on your computer (Claude Code, Codex, Gemini CLI)**, no API key needed.
 - 🫥 **Invisible.** The app hides its own windows from screen sharing (Windows & macOS), lives in the system tray, and has a small floating recorder.
+- 🔔 **Notices your meetings.** It starts at login and waits in the tray. When Zoom, Teams, Google Meet (or any browser meeting), Slack, Discord, Webex, Cal.com Video or another call app turns on your mic, a small window offers **Record**. While recording it shows a **live transcript**, and it stops on its own when the meeting ends.
+- 🎧 **Recordings you can find.** Each meeting is saved as a dated audio file, e.g. `2026-12-01 14.05 — Weekly sync.wav`, in `Documents/GenZineers Notetaker/Recordings`. One click opens the folder or highlights a meeting's file.
 
 ---
 
@@ -49,6 +51,20 @@ Closing the main window keeps the app running in the system tray (menu bar on ma
 | Linux | Needs PulseAudio or PipeWire (with `pipewire-pulse`) and `parec` (package `pulseaudio-utils`). System audio comes from your output's *monitor* source. |
 
 ---
+
+## Meeting detection
+
+GenZineers waits quietly in the system tray (it starts at login; turn this off in **Settings → Meetings & startup**). Every 2 seconds it checks which apps are using the microphone:
+
+| System | How it knows |
+|---|---|
+| Windows | The live list of apps recording from each microphone (WASAPI audio sessions), plus Windows' microphone privacy record |
+| macOS | Whether the microphone is in use (CoreAudio), plus which meeting app is open |
+| Linux | PulseAudio / PipeWire recording streams (`pactl`) |
+
+When a call app or a browser starts using the mic, a small window offers **Record & transcribe** or **Not now**. Nothing is recorded until you click. While recording, the same window shows the timer, level meters and a live transcript (it can be collapsed). If the recording was started from a detected meeting, it stops automatically about 45 seconds after the meeting app releases the microphone.
+
+Recognized apps include Zoom, Microsoft Teams, Google Meet / Cal.com Video / any web meeting (via Chrome, Edge, Firefox, Brave, Arc, Safari, Opera, Vivaldi), Slack, Discord, Webex, Skype, FaceTime, GoTo, RingCentral, Amazon Chime, WhatsApp, Telegram, Signal, Tencent Meeting, Lark/Feishu and DingTalk.
 
 ## How transcription works
 
@@ -207,4 +223,4 @@ The source code is public. It is licensed under the [PolyForm Noncommercial Lice
 - ✅ **Free:** personal use, study, research, education, hobby projects, nonprofits and government institutions.
 - 💼 **Commercial use** (inside a company, in a paid product or service, or for any commercial advantage) **needs a commercial license.** Contact us at **[genzineers.com](https://genzineers.com)**.
 
-Earlier versions of this repository (up to commit `67bd76e`) were released under the MIT License and stay available under MIT.
+The first versions of this repository (before the GenZineers rebrand) were released under the MIT License; copies obtained then remain under MIT.

@@ -21,14 +21,24 @@ pub struct Settings {
     pub final_beam_size: i32,
     /// Remove mic segments that are just your speakers leaking into the mic.
     pub remove_echo: bool,
-    /// Keep the 16 kHz WAV files after transcription. Off = text only.
+    /// Keep meeting audio (saved to the Recordings folder). Off = text only.
     pub keep_audio: bool,
+    /// Where readable recordings go. Empty = Documents/GenZineers Notetaker/Recordings.
+    pub recordings_dir: String,
     /// Worker threads for whisper (0 = auto).
     pub threads: u32,
     /// Exclude app windows from screen sharing / screenshots (Windows & macOS).
     pub hide_from_screen_share: bool,
-    /// Show the floating always-on-top recorder while recording.
+    /// Show the floating always-on-top recorder (with live transcript) while recording.
     pub show_mini_recorder: bool,
+    /// Show the live transcript inside the floating recorder.
+    pub mini_show_transcript: bool,
+    /// Watch for meetings (an app or browser using the mic) and offer to record.
+    pub meeting_detection: bool,
+    /// Stop a detected meeting's recording ~45 s after the meeting app releases the mic.
+    pub auto_stop_when_meeting_ends: bool,
+    /// Start quietly in the tray when you log in.
+    pub launch_at_login: bool,
     /// Optional AI features (summaries, Ask). Off by default.
     pub ai_enabled: bool,
     /// Which provider: ollama, openai_compat, claude_code, codex, gemini, claude_api.
@@ -58,10 +68,15 @@ impl Default for Settings {
             final_pass: true,
             final_beam_size: 5,
             remove_echo: true,
-            keep_audio: false,
+            keep_audio: true,
+            recordings_dir: String::new(),
             threads: 0,
             hide_from_screen_share: true,
             show_mini_recorder: true,
+            mini_show_transcript: true,
+            meeting_detection: true,
+            auto_stop_when_meeting_ends: true,
+            launch_at_login: true,
             ai_enabled: false,
             ai_provider: String::new(),
             ai_models: HashMap::new(),
@@ -115,30 +130,36 @@ impl Settings {
 /// API key storage in the OS keychain (Keychain / Credential Manager / Secret Service).
 pub mod secrets {
     const SERVICE: &str = "genzineers-notetaker";
-    const USER: &str = "anthropic_api_key";
+    pub const ANTHROPIC: &str = "anthropic_api_key";
+    pub const OPENAI: &str = "openai_api_key";
 
-    fn entry() -> Option<keyring::Entry> {
-        keyring::Entry::new(SERVICE, USER).ok()
+    fn entry(name: &str) -> Option<keyring::Entry> {
+        keyring::Entry::new(SERVICE, name).ok()
     }
 
-    pub fn get_api_key() -> Option<String> {
-        if let Some(k) = entry().and_then(|e| e.get_password().ok()) {
+    pub fn get(name: &str) -> Option<String> {
+        if let Some(k) = entry(name).and_then(|e| e.get_password().ok()) {
             if !k.trim().is_empty() {
                 return Some(k);
             }
         }
-        std::env::var("ANTHROPIC_API_KEY").ok().filter(|k| !k.trim().is_empty())
+        let env = if name == OPENAI { "OPENAI_API_KEY" } else { "ANTHROPIC_API_KEY" };
+        std::env::var(env).ok().filter(|k| !k.trim().is_empty())
     }
 
-    pub fn set_api_key(key: &str) -> anyhow::Result<()> {
-        let e = entry().ok_or_else(|| anyhow::anyhow!("OS keychain unavailable"))?;
+    pub fn set(name: &str, key: &str) -> anyhow::Result<()> {
+        let e = entry(name).ok_or_else(|| anyhow::anyhow!("OS keychain unavailable"))?;
         e.set_password(key.trim())
             .map_err(|err| anyhow::anyhow!("could not save to keychain: {err}"))
     }
 
-    pub fn clear_api_key() {
-        if let Some(e) = entry() {
+    pub fn clear(name: &str) {
+        if let Some(e) = entry(name) {
             let _ = e.delete_credential();
         }
+    }
+
+    pub fn get_api_key() -> Option<String> {
+        get(ANTHROPIC)
     }
 }

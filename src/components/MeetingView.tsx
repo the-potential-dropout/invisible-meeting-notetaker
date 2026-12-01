@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { save, ask as confirmDialog } from "@tauri-apps/plugin-dialog";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Download, Trash2, RotateCcw, Sparkles, FileText, MessageSquare, NotebookPen, Eye, Pencil, Send, Loader2, Lock } from "lucide-react";
+import { Download, Trash2, RotateCcw, FileAudio, Sparkles, FileText, MessageSquare, NotebookPen, Eye, Pencil, Send, Loader2, Lock } from "lucide-react";
 import { api, errText, fmtDate, fmtTs, useEvent, type ChatMessage, type MeetingDetail, type Segment, type Status } from "../lib/api";
 import RecorderBar from "./RecorderBar";
 import Transcript from "./Transcript";
@@ -157,7 +157,7 @@ export default function MeetingView({ id, status, onError, onChanged, onDeleted,
     });
 
   const remove = async () => {
-    const ok = await confirmDialog(`Delete "${m.title}" and its transcript? This can't be undone.`, { title: "Delete meeting", kind: "warning" });
+    const ok = await confirmDialog(`Delete "${m.title}", its transcript${m.recording_path.trim() ? " and its recording" : ""}? This can't be undone.`, { title: "Delete meeting", kind: "warning" });
     if (ok) run("delete", async () => { await api.deleteMeeting(id); onDeleted(); });
   };
 
@@ -216,6 +216,15 @@ export default function MeetingView({ id, status, onError, onChanged, onDeleted,
                 title="Re-run the high-accuracy transcription (uses the current model)"
               >
                 <RotateCcw size={16} />
+              </button>
+            )}
+            {m.recording_path.trim() && !isRecordingHere && (
+              <button
+                onClick={() => run("reveal", () => api.revealRecording(id))}
+                className="flex items-center gap-1.5 text-[12.5px] px-2.5 py-1.5 rounded-md hover:bg-stone-100 text-stone-600"
+                title={m.recording_path.split("\n")[0]}
+              >
+                <FileAudio size={15} /> Show recording
               </button>
             )}
             <button onClick={exportMd} className="p-2 rounded-md hover:bg-stone-100 text-stone-500" title="Export as Markdown">

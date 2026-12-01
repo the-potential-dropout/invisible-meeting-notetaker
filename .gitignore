@@ -29,3 +29,18 @@ dist/
 src-tauri/target/
 src-tauri/gen/schemas
 *.log
+
+# Never commit secrets or personal data
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.*
+settings.local.json
+# Recordings / local app data
+*.wav
+*.mp3
+*.m4a
+vault.db*

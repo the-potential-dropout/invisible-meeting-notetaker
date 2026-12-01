@@ -45,7 +45,10 @@ pub const PROVIDERS: &[(&str, &str)] = &[
     ("codex", "Codex"),
     ("gemini", "Gemini CLI"),
     ("claude_api", "Claude API"),
+    ("openai_api", "OpenAI API (GPT)"),
 ];
+
+pub const OPENAI_API_URL: &str = "https://api.openai.com/v1";
 
 pub fn provider_name(id: &str) -> &'static str {
     PROVIDERS.iter().find(|(p, _)| *p == id).map(|(_, n)| *n).unwrap_or("AI")
@@ -113,6 +116,11 @@ pub async fn complete(s: &Settings, system: &str, messages: &[Msg]) -> Result<St
                 .ok_or_else(|| anyhow!("Add your Anthropic API key in Settings → AI."))?;
             let m = if s.claude_model.trim().is_empty() { "claude-sonnet-4-6" } else { s.claude_model.trim() };
             crate::summary::call_claude_api(&key, m, system, messages).await
+        }
+        "openai_api" => {
+            let key = crate::settings::secrets::get(crate::settings::secrets::OPENAI)
+                .ok_or_else(|| anyhow!("Add your OpenAI API key in Settings → AI."))?;
+            openai_chat(OPENAI_API_URL, model, &key, system, messages).await
         }
         "" => Err(anyhow!("Choose an AI provider in Settings → AI.")),
         other => Err(anyhow!("Unknown AI provider '{other}'")),
@@ -420,6 +428,10 @@ pub struct DetectedProvider {
     pub detail: String,
     pub models: Vec<String>,
     pub base_url: Option<String>,
+    /// For installed AI apps: Some(true/false) when the app can report sign-in status.
+    pub signed_in: Option<bool>,
+    /// For Ollama: the `ollama` program is installed (even if not running).
+    pub installed: bool,
 }
 
 /// Well-known local OpenAI-compatible servers.
@@ -449,6 +461,8 @@ pub async fn detect(s: &Settings) -> Vec<DetectedProvider> {
         },
         models: ollama.unwrap_or_default(),
         base_url: Some(s.ollama_url.clone()),
+        signed_in: None,
+        installed: find_exe("ollama").is_some(),
     });
 
     // OpenAI-compatible local server: the configured URL first, then well-known ports.
@@ -473,6 +487,8 @@ pub async fn detect(s: &Settings) -> Vec<DetectedProvider> {
             detail: format!("{name} running at {url} · {} model{}", models.len(), if models.len() == 1 { "" } else { "s" }),
             models,
             base_url: Some(url),
+            signed_in: None,
+            installed: true,
         },
         None => DetectedProvider {
             id: "openai_compat".into(),
@@ -482,6 +498,8 @@ pub async fn detect(s: &Settings) -> Vec<DetectedProvider> {
             detail: "No local server found (LM Studio, llama.cpp, Jan, vLLM)".into(),
             models: vec![],
             base_url: Some(s.openai_url.clone()),
+            signed_in: None,
+            installed: false,
         },
     });
 
@@ -496,6 +514,10 @@ pub async fn detect(s: &Settings) -> Vec<DetectedProvider> {
             Some(e) => cli_version(e).await,
             None => None,
         };
+        let signed_in = match &exe {
+            Some(e) => cli_signed_in(id, e).await,
+            None => None,
+        };
         out.push(DetectedProvider {
             id: id.into(),
             name: name.into(),
@@ -508,6 +530,8 @@ pub async fn detect(s: &Settings) -> Vec<DetectedProvider> {
             },
             models: vec![],
             base_url: None,
+            signed_in,
+            installed: exe.is_some(),
         });
     }
 
@@ -523,8 +547,215 @@ pub async fn detect(s: &Settings) -> Vec<DetectedProvider> {
         },
         models: vec![],
         base_url: None,
+        signed_in: None,
+        installed: true,
+    });
+
+    let openai_key = crate::settings::secrets::get(crate::settings::secrets::OPENAI);
+    let openai_models = match &openai_key {
+        Some(k) => list_openai(OPENAI_API_URL, k).await.map(|mut m| {
+            m.retain(|id| id.starts_with("gpt") || id.starts_with('o') || id.starts_with("chatgpt"));
+            m.sort();
+            m
+        }),
+        None => None,
+    };
+    out.push(DetectedProvider {
+        id: "openai_api".into(),
+        name: "OpenAI API (GPT)".into(),
+        kind: "cloud".into(),
+        available: openai_models.as_ref().map(|m| !m.is_empty()).unwrap_or(false),
+        detail: match (&openai_key, &openai_models) {
+            (None, _) => "Needs an OpenAI API key".into(),
+            (Some(_), Some(m)) => format!("API key works · {} GPT models", m.len()),
+            (Some(_), None) => "API key saved, but OpenAI didn't accept it (or you're offline)".into(),
+        },
+        models: openai_models.unwrap_or_default(),
+        base_url: Some(OPENAI_API_URL.into()),
+        signed_in: None,
+        installed: true,
     });
     out
+}
+
+/// Ask an installed AI app whether it's signed in, without spending an AI request.
+async fn cli_signed_in(id: &str, exe: &Path) -> Option<bool> {
+    let args: &[&str] = match id {
+        "claude_code" => &["auth", "status"],
+        "codex" => &["login", "status"],
+        _ => return None,
+    };
+    let mut cmd = tokio::process::Command::new(exe);
+    cmd.args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).kill_on_drop(true);
+    #[cfg(windows)]
+    cmd.creation_flags(0x0800_0000);
+    let out = tokio::time::timeout(Duration::from_secs(10), cmd.output()).await.ok()?.ok()?;
+    let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+    Some(match id {
+        "claude_code" => serde_json::from_str::<serde_json::Value>(text.trim())
+            .ok()
+            .and_then(|v| v["loggedIn"].as_bool())
+            .unwrap_or(false),
+        _ => out.status.success() && text.to_lowercase().contains("logged in"),
+    })
+}
+
+// ---------------------------------------------------------------------------------------------
+// Guided setup helpers
+// ---------------------------------------------------------------------------------------------
+
+/// Start the local Ollama server if it's installed but not running.
+pub async fn start_ollama(base: &str) -> Result<()> {
+    if list_ollama(base).await.is_some() {
+        return Ok(());
+    }
+    let exe = find_exe("ollama").ok_or_else(|| anyhow!("Ollama isn't installed yet. Click Install first."))?;
+    let mut cmd = std::process::Command::new(exe);
+    cmd.arg("serve").stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000 | 0x0000_0008); // no window, detached
+    }
+    cmd.spawn().context("could not start Ollama")?;
+    for _ in 0..40 {
+        tokio::time::sleep(Duration::from_millis(250)).await;
+        if list_ollama(base).await.is_some() {
+            return Ok(());
+        }
+    }
+    Err(anyhow!("Ollama didn't start. Try opening the Ollama app."))
+}
+
+#[derive(Clone, Serialize)]
+pub struct PullProgress {
+    pub model: String,
+    pub status: String,
+    pub completed: u64,
+    pub total: u64,
+    pub done: bool,
+    pub error: Option<String>,
+}
+
+/// Download a model into Ollama, reporting progress.
+pub async fn ollama_pull(base: &str, model: &str, mut progress: impl FnMut(PullProgress)) -> Result<()> {
+    use futures_util::StreamExt;
+    let url = format!("{}/api/pull", base.trim_end_matches('/'));
+    let resp = reqwest::Client::new()
+        .post(url)
+        .json(&serde_json::json!({ "model": model, "stream": true }))
+        .send()
+        .await
+        .map_err(|e| anyhow!("Can't reach Ollama. Is it running? ({e})"))?;
+    let mut stream = resp.bytes_stream();
+    let mut buf = Vec::new();
+    while let Some(chunk) = stream.next().await {
+        buf.extend_from_slice(&chunk?);
+        while let Some(i) = buf.iter().position(|b| *b == b'\n') {
+            let line: Vec<u8> = buf.drain(..=i).collect();
+            let Ok(v) = serde_json::from_slice::<serde_json::Value>(&line) else { continue };
+            if let Some(e) = v["error"].as_str() {
+                return Err(anyhow!("Ollama: {e}"));
+            }
+            progress(PullProgress {
+                model: model.into(),
+                status: v["status"].as_str().unwrap_or("").into(),
+                completed: v["completed"].as_u64().unwrap_or(0),
+                total: v["total"].as_u64().unwrap_or(0),
+                done: v["status"] == "success",
+                error: None,
+            });
+        }
+    }
+    Ok(())
+}
+
+/// Things the app may open in a terminal window for the user. Fixed list: nothing else can run.
+pub fn terminal_command(action: &str) -> Option<&'static str> {
+    Some(match action {
+        "claude_login" => "claude auth login",
+        "codex_login" => "codex login",
+        "gemini_login" => "gemini",
+        "install_codex" => "npm install -g @openai/codex",
+        "install_gemini" => "npm install -g @google/gemini-cli",
+        _ => return None,
+    })
+}
+
+/// Open a visible terminal running one of the fixed commands above.
+pub fn open_terminal(action: &str) -> Result<()> {
+    let command = terminal_command(action).ok_or_else(|| anyhow!("unknown action"))?;
+    let path = std::env::join_paths(search_path()).ok();
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        let mut c = std::process::Command::new("cmd");
+        c.raw_arg(format!("/c start \"GenZineers setup\" cmd /k {command}"));
+        if let Some(p) = path {
+            c.env("PATH", p);
+        }
+        c.creation_flags(0x0800_0000);
+        c.spawn()?;
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let _ = path;
+        let script = format!("tell application \"Terminal\"\nactivate\ndo script \"{command}\"\nend tell");
+        std::process::Command::new("osascript").arg("-e").arg(script).spawn()?;
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        let shell = format!("{command}; exec $SHELL");
+        let tries: [(&str, Vec<&str>); 4] = [
+            ("x-terminal-emulator", vec!["-e", "sh", "-c", &shell]),
+            ("gnome-terminal", vec!["--", "sh", "-c", &shell]),
+            ("konsole", vec!["-e", "sh", "-c", &shell]),
+            ("xterm", vec!["-e", "sh", "-c", &shell]),
+        ];
+        let mut ok = false;
+        for (t, args) in tries {
+            let mut c = std::process::Command::new(t);
+            c.args(&args);
+            if let Some(p) = &path {
+                c.env("PATH", p);
+            }
+            if c.spawn().is_ok() {
+                ok = true;
+                break;
+            }
+        }
+        if !ok {
+            return Err(anyhow!("No terminal app found. Run `{command}` in a terminal."));
+        }
+    }
+    Ok(())
+}
+
+/// Official download pages for the "Install" buttons.
+pub fn install_url(id: &str) -> Option<&'static str> {
+    Some(match id {
+        "ollama" => "https://ollama.com/download",
+        "openai_compat" => "https://lmstudio.ai",
+        "claude_code" => "https://claude.com/product/claude-code",
+        "codex" => "https://developers.openai.com/codex/cli",
+        "gemini" => "https://github.com/google-gemini/gemini-cli",
+        "claude_api" => "https://platform.claude.com/settings/keys",
+        "openai_api" => "https://platform.openai.com/api-keys",
+        _ => return None,
+    })
+}
+
+pub fn open_url(url: &str) -> Result<()> {
+    if !url.starts_with("https://") {
+        return Err(anyhow!("refusing to open non-https URL"));
+    }
+    #[cfg(target_os = "windows")]
+    std::process::Command::new("explorer").arg(url).spawn()?;
+    #[cfg(target_os = "macos")]
+    std::process::Command::new("open").arg(url).spawn()?;
+    #[cfg(all(unix, not(target_os = "macos")))]
+    std::process::Command::new("xdg-open").arg(url).spawn()?;
+    Ok(())
 }
 
 #[cfg(test)]

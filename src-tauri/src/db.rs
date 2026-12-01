@@ -23,6 +23,8 @@ pub struct Meeting {
     pub summary_source: String,
     pub status: String,
     pub has_audio: bool,
+    /// Exported recording file(s), newline-separated.
+    pub recording_path: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -107,15 +109,23 @@ fn row_to_meeting(r: &rusqlite::Row) -> rusqlite::Result<Meeting> {
         summary_source: r.get(8)?,
         status: r.get(9)?,
         has_audio: r.get::<_, i64>(10)? != 0,
+        recording_path: r.get(11)?,
     })
 }
 
-const MEETING_COLS: &str = "id, title, created_at, started_at, ended_at, duration_ms, notes, summary, summary_source, status, has_audio";
+const MEETING_COLS: &str = "id, title, created_at, started_at, ended_at, duration_ms, notes, summary, summary_source, status, has_audio, recording_path";
 
 impl Db {
     pub fn open(path: &Path) -> Result<Self> {
         let conn = Connection::open(path)?;
         conn.execute_batch(SCHEMA)?;
+        // v0.3: exported recording paths.
+        let has_col: bool = conn
+            .prepare("SELECT 1 FROM pragma_table_info('meetings') WHERE name = 'recording_path'")?
+            .exists([])?;
+        if !has_col {
+            conn.execute("ALTER TABLE meetings ADD COLUMN recording_path TEXT NOT NULL DEFAULT ''", [])?;
+        }
         // Anything left "recording"/"processing" after a crash is finished as-is.
         conn.execute(
             "UPDATE meetings SET status = 'done' WHERE status IN ('recording', 'processing', 'paused')",
@@ -202,6 +212,14 @@ impl Db {
         self.conn.lock().execute(
             "UPDATE meetings SET has_audio = ?2 WHERE id = ?1",
             params![id, has_audio as i64],
+        )?;
+        Ok(())
+    }
+
+    pub fn set_recording_path(&self, id: &str, paths: &str) -> Result<()> {
+        self.conn.lock().execute(
+            "UPDATE meetings SET recording_path = ?2 WHERE id = ?1",
+            params![id, paths],
         )?;
         Ok(())
     }

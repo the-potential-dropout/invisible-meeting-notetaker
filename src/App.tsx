@@ -36,6 +36,7 @@ export default function App() {
     setSelected(id);
   });
   useEvent<string>("app-error", (msg) => setError(msg));
+  useEvent<null>("meeting-auto-stopped", () => setError("The meeting ended, so recording stopped. The transcript is being finalized."));
 
   const newMeeting = async (record: boolean) => {
     try {

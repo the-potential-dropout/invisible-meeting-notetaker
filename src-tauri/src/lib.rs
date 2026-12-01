@@ -2,8 +2,10 @@ mod ai;
 mod audio;
 mod commands;
 mod db;
+mod meeting_watch;
 mod models;
 mod recorder;
+mod recordings;
 mod settings;
 mod summary;
 mod transcriber;
@@ -27,11 +29,22 @@ pub struct AppState {
     pub downloads: Mutex<HashMap<String, Arc<AtomicBool>>>,
     /// Meetings whose final pass is running.
     pub processing: Mutex<std::collections::HashSet<String>>,
+    pub documents_dir: Option<PathBuf>,
+    pub watch: Mutex<meeting_watch::WatchState>,
 }
 
 impl AppState {
     pub fn audio_dir(&self, meeting_id: &str) -> PathBuf {
         self.dir.join("audio").join(meeting_id)
+    }
+
+    pub fn recordings_root(&self) -> PathBuf {
+        let custom = self.settings.read().recordings_dir.trim().to_string();
+        if custom.is_empty() {
+            recordings::default_root(self.documents_dir.clone(), &self.dir)
+        } else {
+            PathBuf::from(custom)
+        }
     }
 }
 
@@ -43,10 +56,27 @@ pub fn apply_content_protection(app: &tauri::AppHandle) {
     }
 }
 
+/// Register / unregister "launch at login" to match settings.
+pub fn apply_autostart(app: &tauri::AppHandle) {
+    use tauri_plugin_autostart::ManagerExt;
+    let want = app.state::<AppState>().settings.read().launch_at_login;
+    let al = app.autolaunch();
+    let is = al.is_enabled().unwrap_or(false);
+    if want && !is {
+        let _ = al.enable();
+    } else if !want && is {
+        let _ = al.disable();
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            Some(vec!["--background"]),
+        ))
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
@@ -60,7 +90,18 @@ pub fn run() {
                 engine: Mutex::new(None),
                 downloads: Mutex::new(HashMap::new()),
                 processing: Mutex::new(Default::default()),
+                documents_dir: app.path().document_dir().ok(),
+                watch: Mutex::new(Default::default()),
             });
+            apply_autostart(app.handle());
+            // Launched at login: stay quietly in the tray.
+            if std::env::args().any(|a| a == "--background") {
+                if let Some(w) = app.get_webview_window("main") {
+                    let _ = w.hide();
+                }
+            }
+            meeting_watch::spawn(app.handle().clone());
+            commands::backfill_recordings(app.handle().clone());
             tray::create(app.handle())?;
             apply_content_protection(app.handle());
             Ok(())
@@ -83,8 +124,12 @@ pub fn run() {
             commands::get_settings,
             commands::save_settings,
             commands::list_devices,
-            commands::set_api_key,
-            commands::clear_api_key,
+            commands::set_secret,
+            commands::clear_secret,
+            commands::ai_open_install,
+            commands::ai_open_terminal,
+            commands::ai_start_ollama,
+            commands::ai_ollama_pull,
             commands::create_meeting,
             commands::list_meetings,
             commands::search_meetings,
@@ -104,6 +149,13 @@ pub fn run() {
             commands::export_markdown,
             commands::show_main,
             commands::open_data_folder,
+            commands::open_recordings_folder,
+            commands::reveal_recording,
+            commands::pick_recordings_folder,
+            commands::get_overlay,
+            commands::overlay_record,
+            commands::overlay_dismiss,
+            commands::set_overlay_transcript,
         ])
         .run(tauri::generate_context!())
         .expect("error while running the app");
