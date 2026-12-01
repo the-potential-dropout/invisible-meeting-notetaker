@@ -103,7 +103,7 @@ export default function MiniRecorder() {
             Not now
           </button>
           <span className="flex-1" />
-          <span className="text-[10.5px] text-stone-400">GenZineers</span>
+          <span className="text-[10.5px] text-stone-400">The Potential Dropout</span>
         </div>
       </div>
     );

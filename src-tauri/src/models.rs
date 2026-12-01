@@ -86,7 +86,7 @@ async fn fetch(url: &str, dest: &Path, id: &str, app: &AppHandle, cancel: &Atomi
     tokio::fs::create_dir_all(dest.parent().unwrap()).await?;
     let tmp = dest.with_extension("part");
     let client = reqwest::Client::builder()
-        .user_agent("genzineers-notetaker")
+        .user_agent("the-potential-dropout-notetaker")
         .build()?;
     let resp = client.get(url).send().await?.error_for_status()?;
     let total = resp.content_length().unwrap_or(0);

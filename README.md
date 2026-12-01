@@ -1,11 +1,11 @@
-# GenZineers Notetaker
+# The Potential Dropout Notetaker
 
-**by [GenZineers](https://genzineers.com)** · invisible, local-first meeting notes · [♥ Support on Patreon](https://www.patreon.com/cw/ThePotentialDropout)
+**by [The Potential Dropout](https://thepotentialdropout.com)** · invisible, local-first meeting notes · [♥ Support on Patreon](https://www.patreon.com/cw/ThePotentialDropout)
 
 A local-first, source-available meeting notetaker for **Windows, macOS and Linux**. No bot joins your call.
 
 > **License:** free for personal, educational and other noncommercial use under the [PolyForm Noncommercial License 1.0.0](LICENSE).
-> **Commercial use requires a license. Contact us at [genzineers.com](https://genzineers.com).**
+> **Commercial use requires a license.** Email **[thepotentialdropout@gmail.com](mailto:thepotentialdropout@gmail.com)** or visit **[thepotentialdropout.com](https://thepotentialdropout.com)**.
 
 It records your **microphone** and your **computer's audio** at the same time, transcribes both **on your own machine** with [whisper.cpp](https://github.com/ggml-org/whisper.cpp), and keeps every transcript in a searchable local vault. AI summaries are optional.
 
@@ -17,13 +17,13 @@ It records your **microphone** and your **computer's audio** at the same time, t
 - 🧾 **Summaries are optional.** A fully local summary is built in. AI enhancement and "Ask this meeting" are opt-in, send **text only**, and can use **local open-source models (Ollama, LM Studio…)** or **AI apps already on your computer (Claude Code, Codex, Gemini CLI)**, no API key needed.
 - 🫥 **Invisible.** The app hides its own windows from screen sharing (Windows & macOS), lives in the system tray, and has a small floating recorder.
 - 🔔 **Notices your meetings.** It starts at login and waits in the tray. When Zoom, Teams, Google Meet (or any browser meeting), Slack, Discord, Webex, Cal.com Video or another call app turns on your mic, a small window offers **Record**. While recording it shows a **live transcript**, and it stops on its own when the meeting ends.
-- 🎧 **Recordings you can find.** Each meeting is saved as a dated audio file, e.g. `2026-12-01 14.05 — Weekly sync.wav`, in `Documents/GenZineers Notetaker/Recordings`. One click opens the folder or highlights a meeting's file.
+- 🎧 **Recordings you can find.** Each meeting is saved as a dated audio file, e.g. `2026-12-01 14.05 — Weekly sync.wav`, in `Documents/The Potential Dropout Notetaker/Recordings`. One click opens the folder or highlights a meeting's file.
 
 ---
 
 ## Install
 
-Download the installer for your system from the [Releases page](../../releases) (files are named `GenZineers Notetaker_…`):
+Download the installer for your system from the [Releases page](../../releases) (files are named `The Potential Dropout Notetaker_…`):
 
 | System | File |
 |---|---|
@@ -54,7 +54,7 @@ Closing the main window keeps the app running in the system tray (menu bar on ma
 
 ## Meeting detection
 
-GenZineers waits quietly in the system tray (it starts at login; turn this off in **Settings → Meetings & startup**). Every 2 seconds it checks which apps are using the microphone:
+The notetaker waits quietly in the system tray (it starts at login; turn this off in **Settings → Meetings & startup**). Every 2 seconds it checks which apps are using the microphone:
 
 | System | How it knows |
 |---|---|
@@ -200,9 +200,9 @@ src/                  React + TypeScript + Tailwind UI
 
 | System | Folder |
 |---|---|
-| Windows | `%APPDATA%\com.genzineers.notetaker` |
-| macOS | `~/Library/Application Support/com.genzineers.notetaker` |
-| Linux | `~/.local/share/com.genzineers.notetaker` |
+| Windows | `%APPDATA%\com.thepotentialdropout.notetaker` |
+| macOS | `~/Library/Application Support/com.thepotentialdropout.notetaker` |
+| Linux | `~/.local/share/com.thepotentialdropout.notetaker` |
 
 It contains `vault.db` (meetings, transcripts, notes), `settings.json`, `models/`, and `audio/` (only if you keep audio).
 
@@ -210,21 +210,21 @@ It contains `vault.db` (meetings, transcripts, notes), `settings.json`, `models/
 
 Recording or transcribing conversations may require the consent of some or all participants, depending on where you and they are located. You are responsible for following the laws that apply to you and for telling people when a meeting is being transcribed. "Invisible" means no bot joins the call. It is not a reason to skip asking.
 
-## Support GenZineers ♥
+## Support The Potential Dropout ♥
 
-GenZineers Notetaker is free and independently made. If it helps you, please support it on **[Patreon](https://www.patreon.com/cw/ThePotentialDropout)**. It keeps the app free and funds new features. There's also a **Support** button in the app's sidebar.
+The Potential Dropout Notetaker is free and independently made. If it helps you, please support it on **[Patreon](https://www.patreon.com/cw/ThePotentialDropout)**. It keeps the app free and funds new features. There's also a **Support** button in the app's sidebar.
 
 ## Contributing
 
-Issues and pull requests are welcome. Please run `cargo test` and `npm run build` before opening a PR. By contributing, you agree that GenZineers may distribute your contribution under this project's license and under commercial licenses.
+Issues and pull requests are welcome. Please run `cargo test` and `npm run build` before opening a PR. By contributing, you agree that The Potential Dropout may distribute your contribution under this project's license and under commercial licenses.
 
 ## License
 
-Copyright © 2026 [GenZineers](https://genzineers.com).
+Copyright © 2026 [The Potential Dropout](https://thepotentialdropout.com).
 
 The source code is public. It is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE).
 
 - ✅ **Free:** personal use, study, research, education, hobby projects, nonprofits and government institutions.
-- 💼 **Commercial use** (inside a company, in a paid product or service, or for any commercial advantage) **needs a commercial license.** Contact us at **[genzineers.com](https://genzineers.com)**.
+- 💼 **Commercial use** (inside a company, in a paid product or service, or for any commercial advantage) **needs a commercial license.** Email **[thepotentialdropout@gmail.com](mailto:thepotentialdropout@gmail.com)** or visit **[thepotentialdropout.com](https://thepotentialdropout.com)**.
 
-The first versions of this repository (before the GenZineers rebrand) were released under the MIT License; copies obtained then remain under MIT.
+The first versions of this repository (before the rename) were released under the MIT License; copies obtained then remain under MIT.

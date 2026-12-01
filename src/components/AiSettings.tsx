@@ -351,7 +351,7 @@ export default function AiSettings({ s, setS, update, status, refreshStatus, onE
                 <>
                   <div className="text-[11.5px] text-stone-600 leading-relaxed">
                     In LM Studio: download a model (e.g. <b>Qwen</b> or <b>Gemma</b>), open the <b>Developer</b> tab and switch the server
-                    <b> on</b>. GenZineers finds it automatically.
+                    <b> on</b>. The notetaker finds it automatically.
                   </div>
                   <button className={btnSecondary} onClick={() => { waitFor("openai_compat"); scan(); }}>
                     {waitingFor === "openai_compat" ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}

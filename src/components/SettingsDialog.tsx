@@ -100,7 +100,7 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
             {section === "meetings" && (
               <>
                 <div className="py-3 text-xs text-stone-600 leading-relaxed">
-                  GenZineers runs quietly in the system tray. When an app starts using your microphone for a call (Zoom, Microsoft
+                  The Potential Dropout Notetaker runs quietly in the system tray. When an app starts using your microphone for a call (Zoom, Microsoft
                   Teams, Google Meet or any browser meeting, Slack, Discord, Webex, Cal.com Video, WhatsApp…), a small window offers
                   to record. Nothing is recorded until you click <b>Record</b>.
                 </div>
@@ -113,7 +113,7 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
                 <Toggle
                   checked={s.launch_at_login}
                   onChange={(v) => update({ launch_at_login: v })}
-                  label="Start GenZineers when I log in"
+                  label="Start the notetaker when I log in"
                   hint="Starts hidden in the system tray so it's always ready for your next meeting."
                 />
                 <Toggle
@@ -267,11 +267,12 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
                   hint="Other participants won't see the notetaker if you share your screen. Supported on Windows and macOS."
                 />
                 <div className="py-3 text-xs text-stone-500 leading-relaxed">
-                  <b className="text-stone-700">GenZineers Notetaker</b> is free for personal, educational and noncommercial use under
-                  the PolyForm Noncommercial License 1.0.0. For commercial use, contact us at{" "}
-                  <span className="font-medium text-stone-700">genzineers.com</span>.
+                  <b className="text-stone-700">The Potential Dropout Notetaker</b> is free for personal, educational and noncommercial use under
+                  the PolyForm Noncommercial License 1.0.0, © The Potential Dropout. For a commercial license, email{" "}
+                  <span className="font-medium text-stone-700 select-text">thepotentialdropout@gmail.com</span> or visit{" "}
+                  <span className="font-medium text-stone-700">thepotentialdropout.com</span>.
                 </div>
-                <Field label="Support GenZineers" hint="GenZineers Notetaker is free and independently made. Support on Patreon keeps it that way.">
+                <Field label="Support The Potential Dropout" hint="The Potential Dropout Notetaker is free and independently made. Support on Patreon keeps it that way.">
                   <button onClick={() => api.openSupport()} className="flex items-center gap-1.5 text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-md px-2.5 py-1.5 hover:bg-rose-100">
                     ♥ Support on Patreon
                   </button>

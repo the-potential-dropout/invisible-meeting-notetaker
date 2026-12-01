@@ -79,6 +79,14 @@ pub fn run() {
         ))
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
+            // Versions named "GenZineers Notetaker" kept data in com.genzineers.notetaker: move it over.
+            if !dir.exists() {
+                if let Some(old) = dir.parent().map(|p| p.join("com.genzineers.notetaker")) {
+                    if old.exists() {
+                        let _ = std::fs::rename(&old, &dir);
+                    }
+                }
+            }
             std::fs::create_dir_all(&dir)?;
             let db = Arc::new(Db::open(&dir.join("vault.db"))?);
             let settings = Settings::load(&dir);

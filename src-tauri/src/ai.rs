@@ -690,7 +690,7 @@ pub fn open_terminal(action: &str) -> Result<()> {
     {
         use std::os::windows::process::CommandExt;
         let mut c = std::process::Command::new("cmd");
-        c.raw_arg(format!("/c start \"GenZineers setup\" cmd /k {command}"));
+        c.raw_arg(format!("/c start \"Notetaker setup\" cmd /k {command}"));
         if let Some(p) = path {
             c.env("PATH", p);
         }

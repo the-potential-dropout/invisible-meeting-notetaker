@@ -271,7 +271,7 @@ pub fn show_overlay(app: &AppHandle) {
         return;
     }
     let mut builder = WebviewWindowBuilder::new(app, "mini", WebviewUrl::App("index.html#mini".into()))
-        .title("GenZineers")
+        .title("Notetaker")
         .inner_size(OVERLAY_W, h)
         .resizable(false)
         .decorations(false)

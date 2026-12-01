@@ -17,9 +17,9 @@ export default function SupportPrompt({ onClose }: { onClose: () => void }) {
           <div className="w-11 h-11 rounded-xl bg-rose-500 grid place-items-center shadow-sm">
             <Heart size={20} className="text-white" fill="currentColor" />
           </div>
-          <h2 className="text-lg font-semibold tracking-tight mt-4">Enjoying GenZineers?</h2>
+          <h2 className="text-lg font-semibold tracking-tight mt-4">Enjoying the notetaker?</h2>
           <p className="text-[13.5px] text-stone-600 mt-1.5 leading-relaxed">
-            GenZineers Notetaker is free, private and independently made. If it saves you time in your meetings, please consider
+            The Potential Dropout Notetaker is free, private and independently made. If it saves you time in your meetings, please consider
             supporting it on Patreon. It keeps the app free and funds new features.
           </p>
         </div>

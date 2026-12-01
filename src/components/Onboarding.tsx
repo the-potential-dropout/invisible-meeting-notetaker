@@ -26,7 +26,7 @@ export default function Onboarding({ status, onDone }: { status: Status; onDone:
         <div className="w-10 h-10 rounded-xl bg-stone-900 grid place-items-center mb-6">
           <div className="w-4 h-4 rounded bg-emerald-400" />
         </div>
-        <div className="text-xs font-medium text-stone-500 mb-1">GenZineers Notetaker</div>
+        <div className="text-xs font-medium text-stone-500 mb-1">The Potential Dropout Notetaker</div>
         <h1 className="text-2xl font-semibold tracking-tight">Set up local transcription</h1>
         <p className="text-sm text-stone-500 mt-2 leading-relaxed">
           Meetings are transcribed on this computer with whisper.cpp. Pick a speech model to download once — after that,
@@ -51,7 +51,7 @@ export default function Onboarding({ status, onDone }: { status: Status; onDone:
         {error && <p className="text-sm text-red-600 mt-4">{error}</p>}
 
         <p className="mt-6 text-[11px] text-stone-400 leading-relaxed">
-          GenZineers Notetaker is free for noncommercial use. For commercial use, contact us at genzineers.com.
+          The Potential Dropout Notetaker is free for noncommercial use. For a commercial license, email thepotentialdropout@gmail.com or visit thepotentialdropout.com.
         </p>
 
         <div className="mt-8 rounded-lg bg-white border border-stone-200 p-4 text-xs text-stone-500 leading-relaxed flex gap-3">

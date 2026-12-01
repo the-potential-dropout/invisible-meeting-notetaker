@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "GenZineers Notetaker",
-  "version": "0.3.1",
-  "identifier": "com.genzineers.notetaker",
+  "productName": "The Potential Dropout Notetaker",
+  "version": "0.4.0",
+  "identifier": "com.thepotentialdropout.notetaker",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "GenZineers Notetaker",
+        "title": "The Potential Dropout Notetaker",
         "width": 1240,
         "height": 820,
         "minWidth": 900,
@@ -30,9 +30,9 @@
     "active": true,
     "targets": "all",
     "category": "Productivity",
-    "publisher": "GenZineers",
-    "homepage": "https://genzineers.com",
-    "copyright": "Copyright (c) 2026 GenZineers. Free for noncommercial use; commercial licenses at genzineers.com.",
+    "publisher": "The Potential Dropout",
+    "homepage": "https://thepotentialdropout.com",
+    "copyright": "Copyright (c) 2026 The Potential Dropout. Free for noncommercial use; commercial licenses: thepotentialdropout@gmail.com",
     "license": "PolyForm-Noncommercial-1.0.0",
     "licenseFile": "../LICENSE",
     "shortDescription": "Local-first meeting notetaker. No bot joins your call.",

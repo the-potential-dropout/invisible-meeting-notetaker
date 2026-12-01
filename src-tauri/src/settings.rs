@@ -23,7 +23,7 @@ pub struct Settings {
     pub remove_echo: bool,
     /// Keep meeting audio (saved to the Recordings folder). Off = text only.
     pub keep_audio: bool,
-    /// Where readable recordings go. Empty = Documents/GenZineers Notetaker/Recordings.
+    /// Where readable recordings go. Empty = Documents/The Potential Dropout Notetaker/Recordings.
     pub recordings_dir: String,
     /// Worker threads for whisper (0 = auto).
     pub threads: u32,
@@ -135,7 +135,9 @@ impl Settings {
 
 /// API key storage in the OS keychain (Keychain / Credential Manager / Secret Service).
 pub mod secrets {
-    const SERVICE: &str = "genzineers-notetaker";
+    const SERVICE: &str = "thepotentialdropout-notetaker";
+    /// Keys saved by versions named "GenZineers Notetaker" are moved over on first read.
+    const LEGACY_SERVICE: &str = "genzineers-notetaker";
     pub const ANTHROPIC: &str = "anthropic_api_key";
     pub const OPENAI: &str = "openai_api_key";
 
@@ -147,6 +149,14 @@ pub mod secrets {
         if let Some(k) = entry(name).and_then(|e| e.get_password().ok()) {
             if !k.trim().is_empty() {
                 return Some(k);
+            }
+        }
+        if let Some(old) = keyring::Entry::new(LEGACY_SERVICE, name).ok() {
+            if let Ok(k) = old.get_password() {
+                if !k.trim().is_empty() && set(name, &k).is_ok() {
+                    let _ = old.delete_credential();
+                    return Some(k);
+                }
             }
         }
         let env = if name == OPENAI { "OPENAI_API_KEY" } else { "ANTHROPIC_API_KEY" };

@@ -6,7 +6,7 @@
 //! are mixed into one easy-to-play file in the Recordings folder, named by date and title:
 //!
 //! ```text
-//! Documents/GenZineers Notetaker/Recordings/
+//! Documents/The Potential Dropout Notetaker/Recordings/
 //!   2026-12-01 14.05 — Weekly sync.wav
 //!   2026-12-01 16.30 — Interview with Priya (part 2).wav
 //! ```
@@ -18,10 +18,10 @@ use crate::db::Meeting;
 use anyhow::Result;
 use std::path::{Path, PathBuf};
 
-/// Default: Documents/GenZineers Notetaker/Recordings (falls back to the app data folder).
+/// Default: Documents/The Potential Dropout Notetaker/Recordings (falls back to the app data folder).
 pub fn default_root(documents: Option<PathBuf>, app_dir: &Path) -> PathBuf {
     documents
-        .map(|d| d.join("GenZineers Notetaker").join("Recordings"))
+        .map(|d| d.join("The Potential Dropout Notetaker").join("Recordings"))
         .unwrap_or_else(|| app_dir.join("Recordings"))
 }
 

@@ -40,7 +40,7 @@ pub fn classify(raw: &str) -> Option<&'static str> {
     let name = s.rsplit(['#', '\\', '/']).next().unwrap_or(&s);
     // Program name without extension, for exact matches of short names.
     let stem = name.trim_end_matches(".exe").trim_end_matches(".app");
-    const OWN: &[&str] = &["genzineers", "claude", "parec", "pacat", "pw-record"];
+    const OWN: &[&str] = &["potential-dropout", "genzineers", "claude", "parec", "pacat", "pw-record"];
     if OWN.iter().any(|o| name.contains(o)) {
         return None;
     }
@@ -401,7 +401,7 @@ mod tests {
         assert_eq!(classify("slack"), Some("Slack"));
         assert_eq!(classify("zoom.us"), Some("Zoom"));
         assert_eq!(classify(r"C:#Program Files#Audacity#Audacity.exe"), None);
-        assert_eq!(classify(r"C:#Users#me#AppData#Local#GenZineers Notetaker#genzineers-notetaker.exe"), None);
+        assert_eq!(classify(r"C:#Users#me#AppData#Local#The Potential Dropout Notetaker#the-potential-dropout-notetaker.exe"), None);
         assert_eq!(classify("obs64.exe"), None);
         assert_eq!(classify(r"C:#Windows#SystemApps#SearchApp.exe"), None);
         assert_eq!(classify(r"C:#Users#me#AppData#Local#Arc#Arc.exe"), Some("Browser meeting"));

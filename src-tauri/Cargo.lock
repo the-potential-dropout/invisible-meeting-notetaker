@@ -1542,39 +1542,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "genzineers-notetaker"
-version = "0.3.1"
-dependencies = [
- "anyhow",
- "chrono",
- "coreaudio-sys",
- "cpal",
- "crossbeam-channel",
- "futures-util",
- "hound",
- "keyring",
- "log",
- "num_cpus",
- "parking_lot",
- "reqwest",
- "rubato",
- "rusqlite",
- "screencapturekit",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-autostart",
- "tauri-plugin-dialog",
- "thiserror 2.0.21",
- "tokio",
- "uuid",
- "whisper-rs",
- "windows",
- "winreg",
-]
-
-[[package]]
 name = "getrandom"
 version = "0.2.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4800,6 +4767,39 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5fed54709c5b3a53d09bb1c113ea4f5ceafd1e772ddcb0030a82e1d56c087b08"
 dependencies = [
  "new_debug_unreachable",
+]
+
+[[package]]
+name = "the-potential-dropout-notetaker"
+version = "0.4.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "coreaudio-sys",
+ "cpal",
+ "crossbeam-channel",
+ "futures-util",
+ "hound",
+ "keyring",
+ "log",
+ "num_cpus",
+ "parking_lot",
+ "reqwest",
+ "rubato",
+ "rusqlite",
+ "screencapturekit",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-autostart",
+ "tauri-plugin-dialog",
+ "thiserror 2.0.21",
+ "tokio",
+ "uuid",
+ "whisper-rs",
+ "windows",
+ "winreg",
 ]
 
 [[package]]
