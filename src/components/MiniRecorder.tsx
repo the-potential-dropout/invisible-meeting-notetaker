@@ -87,6 +87,7 @@ export default function MiniRecorder() {
           <span data-tauri-drag-region className="text-[13px] font-medium flex-1 truncate">
             Meeting detected · {app}
           </span>
+          <span className="text-[10.5px] text-stone-500 whitespace-nowrap">The Potential Dropout</span>
           <button onClick={() => invoke("overlay_dismiss")} className="p-1 rounded hover:bg-white/10 text-stone-400" title="Not now">
             <X size={14} />
           </button>
@@ -95,15 +96,13 @@ export default function MiniRecorder() {
           <button
             onClick={record}
             disabled={busy}
-            className="flex items-center gap-1.5 text-[12.5px] font-semibold bg-red-600 hover:bg-red-500 rounded-full px-3.5 py-1.5 disabled:opacity-50"
+            className="flex items-center gap-1.5 whitespace-nowrap text-[12.5px] font-semibold bg-red-600 hover:bg-red-500 rounded-full px-3.5 py-1.5 disabled:opacity-50"
           >
             <Mic size={13} /> {busy ? "Starting…" : "Record & transcribe"}
           </button>
-          <button onClick={() => invoke("overlay_dismiss")} className="text-[12px] text-stone-300 hover:text-white px-2 py-1.5">
+          <button onClick={() => invoke("overlay_dismiss")} className="whitespace-nowrap text-[12px] text-stone-300 hover:text-white px-2 py-1.5">
             Not now
           </button>
-          <span className="flex-1" />
-          <span className="text-[10.5px] text-stone-400">The Potential Dropout</span>
         </div>
       </div>
     );

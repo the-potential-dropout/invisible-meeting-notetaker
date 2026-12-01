@@ -19,6 +19,19 @@ It records your **microphone** and your **computer's audio** at the same time, t
 - 🔔 **Notices your meetings.** It starts at login and waits in the tray. When Zoom, Teams, Google Meet (or any browser meeting), Slack, Discord, Webex, Cal.com Video or another call app turns on your mic, a small window offers **Record**. While recording it shows a **live transcript**, and it stops on its own when the meeting ends.
 - 🎧 **Recordings you can find.** Each meeting is saved as a dated audio file, e.g. `2026-12-01 14.05 — Weekly sync.wav`, in `Documents/The Potential Dropout Notetaker/Recordings`. One click opens the folder or highlights a meeting's file.
 
+
+## Screenshots
+
+![Recording a meeting: live transcript with Me / Others, level meters and your notes](docs/screenshots/meeting-live.png)
+
+| | |
+|---|---|
+| ![Meeting detected prompt](docs/screenshots/mini-prompt.png)<br>**Meeting detected.** Pops up when Zoom, Teams, Meet or any call app uses your mic. | ![Floating live transcript](docs/screenshots/mini-live.png)<br>**Floating recorder** with live transcript, always on top. |
+| ![AI summary](docs/screenshots/summary.png)<br>**Enhanced notes, summary, decisions and action items**, here with a local Qwen model through Ollama. | ![Search](docs/screenshots/search.png)<br>**Instant search** across every transcript and note. |
+| ![Guided AI setup](docs/screenshots/settings-ai.png)<br>**Guided AI setup** with live status and a connection test. | ![Meetings and startup settings](docs/screenshots/settings-meetings.png)<br>**Runs in the background** and detects meetings. |
+
+<sub>Screenshots use fictional demo data. Regenerate them with `npm run screenshots`.</sub>
+
 ---
 
 ## Install
