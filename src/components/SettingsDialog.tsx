@@ -271,6 +271,11 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
                   the PolyForm Noncommercial License 1.0.0. For commercial use, contact us at{" "}
                   <span className="font-medium text-stone-700">genzineers.com</span>.
                 </div>
+                <Field label="Support GenZineers" hint="GenZineers Notetaker is free and independently made. Support on Patreon keeps it that way.">
+                  <button onClick={() => api.openSupport()} className="flex items-center gap-1.5 text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-md px-2.5 py-1.5 hover:bg-rose-100">
+                    ♥ Support on Patreon
+                  </button>
+                </Field>
                 <Field label="Data folder" hint={status.data_dir}>
                   <button onClick={() => api.openDataFolder()} className="flex items-center gap-1.5 text-xs border border-stone-300 rounded-md px-2.5 py-1.5 hover:bg-white">
                     <FolderOpen size={13} /> Open folder

@@ -39,6 +39,10 @@ pub struct Settings {
     pub auto_stop_when_meeting_ends: bool,
     /// Start quietly in the tray when you log in.
     pub launch_at_login: bool,
+    /// Support prompt: never show again.
+    pub support_prompt_dismissed: bool,
+    /// Support prompt: hidden until this time (ms since epoch).
+    pub support_prompt_snooze_until: i64,
     /// Optional AI features (summaries, Ask). Off by default.
     pub ai_enabled: bool,
     /// Which provider: ollama, openai_compat, claude_code, codex, gemini, claude_api.
@@ -77,6 +81,8 @@ impl Default for Settings {
             meeting_detection: true,
             auto_stop_when_meeting_ends: true,
             launch_at_login: true,
+            support_prompt_dismissed: false,
+            support_prompt_snooze_until: 0,
             ai_enabled: false,
             ai_provider: String::new(),
             ai_models: HashMap::new(),

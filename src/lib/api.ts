@@ -111,6 +111,8 @@ export interface Settings {
   meeting_detection: boolean;
   auto_stop_when_meeting_ends: boolean;
   launch_at_login: boolean;
+  support_prompt_dismissed: boolean;
+  support_prompt_snooze_until: number;
   ai_enabled: boolean;
   ai_provider: string;
   ai_models: Record<string, string>;
@@ -205,6 +207,8 @@ export const api = {
   exportMarkdown: (id: string, path: string) => invoke<void>("export_markdown", { id, path }),
   showMain: () => invoke<void>("show_main"),
   openDataFolder: () => invoke<void>("open_data_folder"),
+  openSupport: () => invoke<void>("open_support"),
+  supportPromptAnswer: (never: boolean) => invoke<void>("support_prompt_answer", { never }),
 };
 
 /** Subscribe to a backend event for the lifetime of the component. */

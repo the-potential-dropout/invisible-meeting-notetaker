@@ -828,6 +828,27 @@ pub async fn pick_recordings_folder(app: AppHandle) -> CmdResult<Option<String>>
     Ok(Some(path.to_string_lossy().into()))
 }
 
+pub const SUPPORT_URL: &str = "https://www.patreon.com/cw/ThePotentialDropout";
+
+/// Open the creator's Patreon page (fixed link).
+#[tauri::command]
+pub fn open_support() -> CmdResult<()> {
+    crate::ai::open_url(SUPPORT_URL).map_err(err)
+}
+
+/// "Maybe later" (snooze for 14 days) or "Don't ask again".
+#[tauri::command]
+pub fn support_prompt_answer(app: AppHandle, never: bool) -> CmdResult<()> {
+    let st = app.state::<AppState>();
+    let mut s = st.settings.write();
+    if never {
+        s.support_prompt_dismissed = true;
+    } else {
+        s.support_prompt_snooze_until = chrono::Utc::now().timestamp_millis() + 14 * 24 * 3600 * 1000;
+    }
+    s.save(&st.dir).map_err(err)
+}
+
 #[tauri::command]
 pub fn open_data_folder(app: AppHandle) -> CmdResult<()> {
     let dir = app.state::<AppState>().dir.clone();

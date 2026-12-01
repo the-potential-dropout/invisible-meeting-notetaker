@@ -1,6 +1,6 @@
 # GenZineers Notetaker
 
-**by [GenZineers](https://genzineers.com)** · invisible, local-first meeting notes
+**by [GenZineers](https://genzineers.com)** · invisible, local-first meeting notes · [♥ Support on Patreon](https://www.patreon.com/cw/ThePotentialDropout)
 
 A local-first, source-available meeting notetaker for **Windows, macOS and Linux**. No bot joins your call.
 
@@ -209,6 +209,10 @@ It contains `vault.db` (meetings, transcripts, notes), `settings.json`, `models/
 ## Consent and legal note
 
 Recording or transcribing conversations may require the consent of some or all participants, depending on where you and they are located. You are responsible for following the laws that apply to you and for telling people when a meeting is being transcribed. "Invisible" means no bot joins the call. It is not a reason to skip asking.
+
+## Support GenZineers ♥
+
+GenZineers Notetaker is free and independently made. If it helps you, please support it on **[Patreon](https://www.patreon.com/cw/ThePotentialDropout)**. It keeps the app free and funds new features. There's also a **Support** button in the app's sidebar.
 
 ## Contributing
 

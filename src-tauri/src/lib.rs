@@ -149,6 +149,8 @@ pub fn run() {
             commands::export_markdown,
             commands::show_main,
             commands::open_data_folder,
+            commands::open_support,
+            commands::support_prompt_answer,
             commands::open_recordings_folder,
             commands::reveal_recording,
             commands::pick_recordings_folder,
