@@ -293,6 +293,11 @@
               link.href = a.browser_download_url;
               link.classList.remove("pending");
               link.querySelector("span").textContent = mb(a.size);
+            } else if (link.classList.contains("main")) {
+              // No file for this system in the latest release yet: point to all releases.
+              link.href = RELEASES;
+              link.classList.remove("pending");
+              link.querySelector("span").textContent = "coming soon";
             } else {
               link.style.display = "none";
             }
