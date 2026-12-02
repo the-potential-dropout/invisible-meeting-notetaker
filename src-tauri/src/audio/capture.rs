@@ -337,7 +337,7 @@ mod macos {
                         .with_height(2)
                         .with_captures_audio(true)
                         .with_excludes_current_process_audio(true)
-                        .with_sample_rate(SCK_RATE as _)
+                        .with_sample_rate(SCK_RATE as i32)
                         .with_channel_count(2);
                     let mut stream = SCStream::new(&filter, &config).map_err(|e| anyhow!("{e:?}"))?;
                     stream
