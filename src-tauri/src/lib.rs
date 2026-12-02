@@ -157,6 +157,8 @@ pub fn run() {
             commands::export_markdown,
             commands::show_main,
             commands::open_data_folder,
+            commands::accept_terms,
+            commands::quit_app,
             commands::open_support,
             commands::support_prompt_answer,
             commands::open_recordings_folder,

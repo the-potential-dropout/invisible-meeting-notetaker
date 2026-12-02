@@ -111,6 +111,9 @@ export interface Settings {
   meeting_detection: boolean;
   auto_stop_when_meeting_ends: boolean;
   launch_at_login: boolean;
+  terms_accepted_version: number;
+  terms_accepted_at: number;
+  consent_message: string;
   support_prompt_dismissed: boolean;
   support_prompt_snooze_until: number;
   ai_enabled: boolean;
@@ -208,6 +211,8 @@ export const api = {
   showMain: () => invoke<void>("show_main"),
   openDataFolder: () => invoke<void>("open_data_folder"),
   openSupport: () => invoke<void>("open_support"),
+  acceptTerms: (version: number) => invoke<void>("accept_terms", { version }),
+  quitApp: () => invoke<void>("quit_app"),
   supportPromptAnswer: (never: boolean) => invoke<void>("support_prompt_answer", { never }),
 };
 

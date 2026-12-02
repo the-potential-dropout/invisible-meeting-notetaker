@@ -3,8 +3,9 @@ import { X, FolderOpen, ShieldCheck } from "lucide-react";
 import { api, errText, type DeviceList, type Settings, type Status } from "../lib/api";
 import ModelList from "./ModelList";
 import AiSettings from "./AiSettings";
+import { LegalViewer, type LegalDoc } from "./Legal";
 
-type Section = "meetings" | "transcription" | "audio" | "privacy" | "ai";
+type Section = "meetings" | "transcription" | "audio" | "privacy" | "ai" | "legal";
 
 const LANGUAGES: [string, string][] = [
   ["auto", "Auto-detect"], ["en", "English"], ["es", "Spanish"], ["fr", "French"], ["de", "German"],
@@ -51,6 +52,7 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
   const [devices, setDevices] = useState<DeviceList | null>(null);
   const [section, setSection] = useState<Section>("meetings");
   const [error, setError] = useState<string | null>(null);
+  const [viewer, setViewer] = useState<LegalDoc | null>(null);
 
   useEffect(() => {
     api.getSettings().then(setS);
@@ -87,10 +89,11 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
           {nav("audio", "Audio sources")}
           {nav("privacy", "Privacy & storage")}
           {nav("ai", "AI (optional)")}
+          {nav("legal", "Legal & consent")}
         </div>
         <div className="flex-1 flex flex-col min-w-0">
           <div className="flex items-center px-6 py-3 border-b border-stone-200">
-            <h2 className="font-semibold text-[15px] capitalize">{section === "ai" ? "AI (optional)" : section === "audio" ? "Audio sources" : section === "privacy" ? "Privacy & storage" : section === "meetings" ? "Meetings & startup" : "Transcription"}</h2>
+            <h2 className="font-semibold text-[15px] capitalize">{section === "ai" ? "AI (optional)" : section === "audio" ? "Audio sources" : section === "privacy" ? "Privacy & storage" : section === "meetings" ? "Meetings & startup" : section === "legal" ? "Legal & consent" : "Transcription"}</h2>
             <span className="flex-1" />
             <button onClick={onClose} className="p-1.5 rounded-md hover:bg-stone-200 text-stone-500">
               <X size={16} />
@@ -285,6 +288,45 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
               </>
             )}
 
+            {section === "legal" && (
+              <>
+                <div className="my-3 rounded-lg border-2 border-amber-300 bg-amber-50 p-3.5 text-[13px] text-amber-900 leading-relaxed">
+                  <b>Always get consent before recording.</b> This app doesn't add a bot to your call, so other participants are not
+                  notified. Tell everyone and get their agreement before you record or transcribe. In many places, recording without
+                  everyone's consent is illegal.
+                </div>
+                <Field label="Consent message" hint="Copied by the “Copy consent message” button while recording, to paste into the meeting chat.">
+                  <textarea
+                    value={s.consent_message}
+                    onChange={(e) => setS({ ...s, consent_message: e.target.value })}
+                    onBlur={() => update({ consent_message: s.consent_message })}
+                    rows={4}
+                    className={inputCls}
+                  />
+                </Field>
+                <Field label="Documents">
+                  <div className="flex flex-wrap gap-2">
+                    {([
+                      ["consent", "Recording consent"],
+                      ["terms", "Terms of Use"],
+                      ["privacy", "Privacy Policy"],
+                      ["license", "License"],
+                      ["notices", "Third-party notices"],
+                    ] as [LegalDoc, string][]).map(([id, label]) => (
+                      <button key={id} onClick={() => setViewer(id)} className="text-xs border border-stone-300 rounded-md px-2.5 py-1.5 hover:bg-white">
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </Field>
+                <div className="py-3 text-xs text-stone-500 leading-relaxed">
+                  {s.terms_accepted_at ? `You accepted the Terms (version ${s.terms_accepted_version}) on ${new Date(s.terms_accepted_at).toLocaleString()}. ` : ""}
+                  The Potential Dropout Notetaker is provided as is, without warranty. Free for noncommercial use; commercial licenses:
+                  thepotentialdropout@gmail.com · thepotentialdropout.com. Not legal advice.
+                </div>
+              </>
+            )}
+
             {section === "ai" && (
               <AiSettings
                 s={s}
@@ -299,6 +341,7 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
           </div>
         </div>
       </div>
+      {viewer && <LegalViewer initial={viewer} onClose={() => setViewer(null)} />}
     </div>
   );
 }

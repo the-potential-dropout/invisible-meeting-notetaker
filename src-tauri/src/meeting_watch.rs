@@ -331,7 +331,8 @@ pub fn spawn(app: AppHandle) {
                 let st = app.state::<AppState>();
                 let (enabled, auto_stop) = {
                     let s = st.settings.read();
-                    (s.meeting_detection, s.auto_stop_when_meeting_ends)
+                    // No prompts until the Terms and consent notice have been accepted.
+                    (s.meeting_detection && s.terms_accepted(), s.auto_stop_when_meeting_ends)
                 };
                 let users = if enabled { meeting_mic_users() } else { Vec::new() };
                 let keys: HashSet<String> = users.iter().map(|u| u.key.clone()).collect();

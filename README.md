@@ -2,6 +2,15 @@
 
 **by [The Potential Dropout](https://thepotentialdropout.com)** · invisible, local-first meeting notes · [♥ Support on Patreon](https://www.patreon.com/cw/ThePotentialDropout)
 
+### [⬇ Download for Windows, macOS and Linux](https://the-potential-dropout.github.io/invisible-meeting-notetaker/)
+
+> [!WARNING]
+> **Get consent before you record.** This app does not add a bot to your call, so **other participants are not notified**.
+> You must tell everyone and get their consent before recording or transcribing a meeting. In many places
+> (for example California, Florida, Illinois, Pennsylvania, Washington and many countries) recording without
+> **everyone's** consent is illegal. You are responsible for following the laws that apply to you.
+> Read the [Recording Consent](legal/CONSENT.md) notice and the [Terms of Use](legal/TERMS.md).
+
 A local-first, source-available meeting notetaker for **Windows, macOS and Linux**. No bot joins your call.
 
 > **License:** free for personal, educational and other noncommercial use under the [PolyForm Noncommercial License 1.0.0](LICENSE).
@@ -28,6 +37,7 @@ It records your **microphone** and your **computer's audio** at the same time, t
 |---|---|
 | ![Meeting detected prompt](docs/screenshots/mini-prompt.png)<br>**Meeting detected.** Pops up when Zoom, Teams, Meet or any call app uses your mic. | ![Floating live transcript](docs/screenshots/mini-live.png)<br>**Floating recorder** with live transcript, always on top. |
 | ![AI summary](docs/screenshots/summary.png)<br>**Enhanced notes, summary, decisions and action items**, here with a local Qwen model through Ollama. | ![Search](docs/screenshots/search.png)<br>**Instant search** across every transcript and note. |
+| ![Before you start: terms and recording consent](docs/screenshots/terms.png)<br>**Consent first.** Every user must agree to get participants' consent before recording. | ![Floating recorder with consent message](docs/screenshots/mini-live.png)<br>**One-click consent message** to paste into the meeting chat. |
 | ![Guided AI setup](docs/screenshots/settings-ai.png)<br>**Guided AI setup** with live status and a connection test. | ![Meetings and startup settings](docs/screenshots/settings-meetings.png)<br>**Runs in the background** and detects meetings. |
 
 <sub>Screenshots use fictional demo data. Regenerate them with `npm run screenshots`.</sub>
@@ -36,7 +46,7 @@ It records your **microphone** and your **computer's audio** at the same time, t
 
 ## Install
 
-Download the installer for your system from the [Releases page](../../releases) (files are named `The Potential Dropout Notetaker_…`):
+**[Open the download page](https://the-potential-dropout.github.io/invisible-meeting-notetaker/)**. It picks the right installer for your computer. You can also get the files from the [Releases page](../../releases) (files are named `The Potential Dropout Notetaker_…`):
 
 | System | File |
 |---|---|
@@ -219,9 +229,17 @@ src/                  React + TypeScript + Tailwind UI
 
 It contains `vault.db` (meetings, transcripts, notes), `settings.json`, `models/`, and `audio/` (only if you keep audio).
 
-## Consent and legal note
+## Legal
 
-Recording or transcribing conversations may require the consent of some or all participants, depending on where you and they are located. You are responsible for following the laws that apply to you and for telling people when a meeting is being transcribed. "Invisible" means no bot joins the call. It is not a reason to skip asking.
+- **[Recording Consent](legal/CONSENT.md):** you must tell participants and get their consent before recording.
+- **[Terms of Use and Disclaimer](legal/TERMS.md):** acceptable use, no warranty, limitation of liability, accuracy of transcripts and AI output.
+- **[Privacy Policy](legal/PRIVACY.md):** no data collection; everything stays on your computer unless you choose an AI provider.
+- **[Third-Party Notices](legal/THIRD_PARTY_NOTICES.md):** open-source components and their licenses (whisper.cpp, OpenAI Whisper models, Tauri, React…).
+- **[License](LICENSE):** PolyForm Noncommercial 1.0.0. Commercial licenses: [thepotentialdropout@gmail.com](mailto:thepotentialdropout@gmail.com).
+
+The app asks every user to accept the Terms and the consent requirement before first use, reminds them while recording, and includes all of these documents under **Settings → Legal & consent**.
+
+Product names such as Zoom, Microsoft Teams, Google Meet, Slack and Discord are trademarks of their owners; this project is not affiliated with them. Nothing here is legal advice.
 
 ## Support The Potential Dropout ♥
 

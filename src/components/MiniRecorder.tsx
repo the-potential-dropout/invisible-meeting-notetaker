@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { Captions, CaptionsOff, Maximize2, Mic, Pause, Play, Square, X } from "lucide-react";
 import { api, fmtTs, useEvent, type RecorderStatus, type Segment } from "../lib/api";
 import { Meter, useLevels } from "./RecorderBar";
+import { ConsentBanner } from "./Legal";
 
 interface Detected {
   key: string;
@@ -104,6 +105,9 @@ export default function MiniRecorder() {
             Not now
           </button>
         </div>
+        <div data-tauri-drag-region className="text-[11px] text-amber-300/90 leading-tight">
+          Only record with everyone's consent. Let them know first.
+        </div>
       </div>
     );
   }
@@ -122,6 +126,7 @@ export default function MiniRecorder() {
           <Meter label="Others" level={paused ? 0 : lv.others} color="#818cf8" compact />
         </div>
         <div className="flex items-center gap-0.5 ml-auto">
+          <ConsentBanner compact />
           <button onClick={toggleTranscript} className="p-1.5 rounded-md hover:bg-white/10 text-stone-300" title={ov.show_transcript ? "Hide live transcript" : "Show live transcript"}>
             {ov.show_transcript ? <CaptionsOff size={14} /> : <Captions size={14} />}
           </button>

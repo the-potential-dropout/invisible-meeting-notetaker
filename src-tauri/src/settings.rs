@@ -39,6 +39,12 @@ pub struct Settings {
     pub auto_stop_when_meeting_ends: bool,
     /// Start quietly in the tray when you log in.
     pub launch_at_login: bool,
+    /// Version of the Terms / consent acknowledgement the user accepted (0 = not yet).
+    pub terms_accepted_version: u32,
+    /// When it was accepted (ms since epoch).
+    pub terms_accepted_at: i64,
+    /// Text for the "Copy consent message" button.
+    pub consent_message: String,
     /// Support prompt: never show again.
     pub support_prompt_dismissed: bool,
     /// Support prompt: hidden until this time (ms since epoch).
@@ -81,6 +87,9 @@ impl Default for Settings {
             meeting_detection: true,
             auto_stop_when_meeting_ends: true,
             launch_at_login: true,
+            terms_accepted_version: 0,
+            terms_accepted_at: 0,
+            consent_message: DEFAULT_CONSENT_MESSAGE.into(),
             support_prompt_dismissed: false,
             support_prompt_snooze_until: 0,
             ai_enabled: false,
@@ -95,7 +104,15 @@ impl Default for Settings {
     }
 }
 
+pub const TERMS_VERSION: u32 = 1;
+
+pub const DEFAULT_CONSENT_MESSAGE: &str = "Heads up: I'm using a notetaker app that records and transcribes this call on my computer so I can take accurate notes. It's not shared with anyone else. Is everyone okay with that? Let me know if you'd rather I didn't.";
+
 impl Settings {
+    pub fn terms_accepted(&self) -> bool {
+        self.terms_accepted_version >= TERMS_VERSION
+    }
+
     pub fn path(dir: &Path) -> PathBuf {
         dir.join("settings.json")
     }

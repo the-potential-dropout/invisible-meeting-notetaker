@@ -257,7 +257,7 @@ fn overlay_height(app: &AppHandle) -> f64 {
     if recording {
         if st.settings.read().mini_show_transcript { 260.0 } else { 76.0 }
     } else {
-        92.0 // "Meeting detected" prompt
+        112.0 // "Meeting detected" prompt + consent reminder
     }
 }
 
@@ -370,6 +370,10 @@ pub fn set_overlay_transcript(app: AppHandle, show: bool) -> CmdResult<()> {
 
 pub fn start(app: &AppHandle, meeting_id: &str) -> Result<(), String> {
     let st = app.state::<AppState>();
+    if !st.settings.read().terms_accepted() {
+        show_main_window(app);
+        return Err("Please review and accept the Terms and the recording-consent notice in the app before recording.".into());
+    }
     if st.recorder.lock().is_some() {
         return Err("Already recording.".into());
     }
@@ -847,6 +851,22 @@ pub fn support_prompt_answer(app: AppHandle, never: bool) -> CmdResult<()> {
         s.support_prompt_snooze_until = chrono::Utc::now().timestamp_millis() + 14 * 24 * 3600 * 1000;
     }
     s.save(&st.dir).map_err(err)
+}
+
+/// Record that the user accepted the Terms, Privacy Policy and recording-consent duty.
+#[tauri::command]
+pub fn accept_terms(app: AppHandle, version: u32) -> CmdResult<()> {
+    let st = app.state::<AppState>();
+    let mut s = st.settings.write();
+    s.terms_accepted_version = version;
+    s.terms_accepted_at = chrono::Utc::now().timestamp_millis();
+    s.save(&st.dir).map_err(err)
+}
+
+#[tauri::command]
+pub fn quit_app(app: AppHandle) {
+    let _ = stop(&app);
+    app.exit(0);
 }
 
 #[tauri::command]

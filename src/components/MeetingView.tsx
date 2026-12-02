@@ -5,6 +5,7 @@ import remarkGfm from "remark-gfm";
 import { Download, Trash2, RotateCcw, FileAudio, Sparkles, FileText, MessageSquare, NotebookPen, Eye, Pencil, Send, Loader2, Lock } from "lucide-react";
 import { api, errText, fmtDate, fmtTs, useEvent, type ChatMessage, type MeetingDetail, type Segment, type Status } from "../lib/api";
 import RecorderBar from "./RecorderBar";
+import { ConsentBanner } from "./Legal";
 import Transcript from "./Transcript";
 
 interface Props {
@@ -247,6 +248,7 @@ export default function MeetingView({ id, status, onError, onChanged, onDeleted,
             onPause={pause}
             onStop={stop}
           />
+          {isRecordingHere && <ConsentBanner />}
         </div>
       </header>
 

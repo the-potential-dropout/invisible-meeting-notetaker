@@ -111,7 +111,8 @@ const settings = {
   capture_mic: true, capture_system: true, final_pass: true, final_beam_size: 5, remove_echo: true, keep_audio: true,
   recordings_dir: "", threads: 0, hide_from_screen_share: true, show_mini_recorder: true, mini_show_transcript: true,
   meeting_detection: true, auto_stop_when_meeting_ends: true, launch_at_login: true, support_prompt_dismissed: true,
-  support_prompt_snooze_until: 0, ai_enabled: true, ai_provider: "ollama", ai_models: { ollama: "qwen3:8b" },
+  support_prompt_snooze_until: 0, terms_accepted_version: scene === "terms" ? 0 : 1, terms_accepted_at: 0,
+  consent_message: "Heads up: I'm using a notetaker app that records and transcribes this call on my computer. Is everyone okay with that?", ai_enabled: true, ai_provider: "ollama", ai_models: { ollama: "qwen3:8b" },
   ollama_url: "http://127.0.0.1:11434", openai_url: "http://127.0.0.1:1234/v1", openai_key: "", ai_context_tokens: 32768,
   claude_model: "claude-sonnet-4-6",
 };

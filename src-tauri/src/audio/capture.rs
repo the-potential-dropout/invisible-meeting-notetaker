@@ -339,9 +339,13 @@ mod macos {
                         .with_excludes_current_process_audio(true)
                         .with_sample_rate(SCK_RATE as _)
                         .with_channel_count(2);
-                    let mut stream = SCStream::new(&filter, &config);
-                    stream.add_output_handler(VideoSink, SCStreamOutputType::Screen);
-                    stream.add_output_handler(AudioHandler { tx }, SCStreamOutputType::Audio);
+                    let mut stream = SCStream::new(&filter, &config).map_err(|e| anyhow!("{e:?}"))?;
+                    stream
+                        .add_output_handler(VideoSink, SCStreamOutputType::Screen)
+                        .map_err(|e| anyhow!("{e:?}"))?;
+                    stream
+                        .add_output_handler(AudioHandler { tx }, SCStreamOutputType::Audio)
+                        .map_err(|e| anyhow!("{e:?}"))?;
                     stream.start_capture().map_err(|e| anyhow!("{e:?}"))?;
                     Ok(stream)
                 };

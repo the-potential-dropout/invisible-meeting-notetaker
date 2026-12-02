@@ -6,6 +6,7 @@ import Onboarding from "./components/Onboarding";
 import SettingsDialog from "./components/SettingsDialog";
 import EmptyState from "./components/EmptyState";
 import SupportPrompt from "./components/SupportPrompt";
+import { TermsGate, TERMS_VERSION } from "./components/Legal";
 import { X } from "lucide-react";
 
 export default function App() {
@@ -15,6 +16,7 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showSupport, setShowSupport] = useState(false);
+  const [termsOk, setTermsOk] = useState<boolean | null>(null);
   const supportChecked = useRef(false);
 
   const refreshStatus = useCallback(() => api.status().then(setStatus).catch((e) => setError(errText(e))), []);
@@ -23,6 +25,7 @@ export default function App() {
   useEffect(() => {
     refreshStatus();
     refreshMeetings();
+    api.getSettings().then((s) => setTermsOk(s.terms_accepted_version >= TERMS_VERSION)).catch(() => setTermsOk(false));
   }, [refreshStatus, refreshMeetings]);
 
   useEvent<RecorderStatus | null>("recording-state", (rec) => {
@@ -67,7 +70,9 @@ export default function App() {
     }
   };
 
-  if (!status) return <div className="h-full grid place-items-center text-stone-400 text-sm">Loading…</div>;
+  if (!status || termsOk === null) return <div className="h-full grid place-items-center text-stone-400 text-sm">Loading…</div>;
+
+  if (!termsOk) return <TermsGate onAccepted={() => setTermsOk(true)} />;
 
   if (!status.any_model_installed) {
     return <Onboarding status={status} onDone={() => { refreshStatus(); }} />;
