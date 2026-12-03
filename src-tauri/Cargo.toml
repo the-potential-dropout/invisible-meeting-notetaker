@@ -1,6 +1,6 @@
 [package]
 name = "the-potential-dropout-notetaker"
-version = "0.5.2"
+version = "0.5.3"
 description = "The Potential Dropout Notetaker: local-first, bot-free meeting notetaker"
 authors = ["The Potential Dropout <thepotentialdropout@gmail.com>"]
 homepage = "https://thepotentialdropout.com"

@@ -57,6 +57,6 @@ await shoot("settings-ai", "meeting", {
 await shoot("settings-meetings", "summary", { prep: async (p) => { await p.click('button[title="Settings"]'); await wait(400); } });
 await shoot("onboarding", "onboarding", { w: 1100, h: 860 });
 await shoot("terms", "terms", { w: 1100, h: 980 });
-await shoot("mini-prompt", "mini-prompt", { w: 360, h: 112, hash: "#mini" });
-await shoot("mini-live", "mini-live", { w: 360, h: 260, hash: "#mini" });
+await shoot("mini-prompt", "mini-prompt", { w: 404, h: 112, hash: "#mini" });
+await shoot("mini-live", "mini-live", { w: 404, h: 260, hash: "#mini" });
 await browser.close();

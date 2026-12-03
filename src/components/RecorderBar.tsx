@@ -2,6 +2,29 @@ import { useRef, useState } from "react";
 import { Mic, Pause, Play, Square, Loader2, AlertTriangle } from "lucide-react";
 import { fmtTs, levelToMeter, useEvent, type LevelEvent, type RecorderStatus } from "../lib/api";
 
+/** Blinking red "● REC" badge (steady amber "PAUSED" when paused). */
+export function RecBadge({ paused, size = "md" }: { paused: boolean; size?: "sm" | "md" }) {
+  const pad = size === "sm" ? "px-1.5 py-0.5 text-[10px] gap-1" : "px-2 py-0.5 text-[11px] gap-1.5";
+  const dot = size === "sm" ? "w-2 h-2" : "w-2.5 h-2.5";
+  if (paused) {
+    return (
+      <span className={`inline-flex items-center ${pad} rounded-full font-bold tracking-wider bg-amber-400 text-amber-950`} title="Recording paused">
+        <span className={`${dot} rounded-sm bg-amber-950/80`} /> PAUSED
+      </span>
+    );
+  }
+  return (
+    <span
+      className={`inline-flex items-center ${pad} rounded-full font-bold tracking-wider bg-red-600 text-white rec-glow`}
+      title="Recording"
+      role="status"
+      aria-label="Recording"
+    >
+      <span className={`${dot} rounded-full bg-white rec-blink`} /> REC
+    </span>
+  );
+}
+
 export function Meter({ label, level, color, compact }: { label: string; level: number; color: string; compact?: boolean }) {
   const peak = useRef({ v: 0, t: 0 });
   const now = performance.now();
@@ -93,7 +116,7 @@ export default function RecorderBar({ recording, isThisMeeting, otherRecording, 
   return (
     <div className="flex items-center gap-4 bg-white border border-stone-200 rounded-full pl-3 pr-1.5 py-1 shadow-sm">
       <div className="flex items-center gap-2">
-        <span className={`w-2.5 h-2.5 rounded-full ${recording.paused ? "bg-amber-400" : "bg-red-500 rec-dot"}`} />
+        <RecBadge paused={recording.paused} />
         <span className="font-mono text-[13px] tabular-nums w-14">{fmtTs(lv.elapsed_ms || recording.elapsed_ms)}</span>
       </div>
       <div className="flex flex-col gap-1">

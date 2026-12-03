@@ -83,7 +83,7 @@ export default function Sidebar({ meetings, selected, status, onSelect, onNew, o
       }`}
     >
       <div className="flex items-center gap-2">
-        {recordingId === m.id && <span className="w-2 h-2 rounded-full bg-red-500 rec-dot shrink-0" />}
+        {recordingId === m.id && <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${status.recording?.paused ? "bg-amber-400" : "bg-red-500 rec-blink"}`} />}
         {m.status === "processing" && recordingId !== m.id && (
           <span className="w-2 h-2 rounded-full bg-amber-400 rec-dot shrink-0" title="Transcribing" />
         )}
@@ -114,6 +114,25 @@ export default function Sidebar({ meetings, selected, status, onSelect, onNew, o
             <span className="block text-[11px] text-stone-400">Notetaker</span>
           </span>
         </div>
+        {status.recording && (
+          <button
+            onClick={() => onSelect(status.recording!.meeting_id)}
+            className={`w-full mb-2 flex items-center justify-center gap-2 text-[13px] font-semibold rounded-md py-2 ${
+              status.recording.paused ? "bg-amber-100 text-amber-900 border border-amber-300" : "bg-red-600 text-white rec-glow"
+            }`}
+            title="Go to the meeting being recorded"
+          >
+            {status.recording.paused ? (
+              <>
+                <span className="w-2.5 h-2.5 rounded-sm bg-amber-600" /> Recording paused
+              </>
+            ) : (
+              <>
+                <span className="w-2.5 h-2.5 rounded-full bg-white rec-blink" /> Recording…
+              </>
+            )}
+          </button>
+        )}
         <div className="flex gap-2">
           <button
             onClick={onRecordNew}

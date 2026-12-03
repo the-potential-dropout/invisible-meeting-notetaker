@@ -65,12 +65,69 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+static BLINKING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The app icon with a solid dot (red = recording, amber = paused) in the bottom-right corner.
+fn badge_icon(base: &tauri::image::Image<'_>, rgb: [u8; 3]) -> tauri::image::Image<'static> {
+    let (w, h) = (base.width(), base.height());
+    let mut px = base.rgba().to_vec();
+    let r = w.min(h) as f32 * 0.30;
+    let ring = (w.min(h) as f32 * 0.07).max(1.0);
+    let (cx, cy) = (w as f32 - r - ring, h as f32 - r - ring);
+    for y in 0..h {
+        for x in 0..w {
+            let d = ((x as f32 + 0.5 - cx).powi(2) + (y as f32 + 0.5 - cy).powi(2)).sqrt();
+            let i = ((y * w + x) * 4) as usize;
+            if d <= r {
+                px[i..i + 4].copy_from_slice(&[rgb[0], rgb[1], rgb[2], 255]);
+            } else if d <= r + ring {
+                px[i..i + 4].copy_from_slice(&[255, 255, 255, 255]);
+            }
+        }
+    }
+    tauri::image::Image::new_owned(px, w, h)
+}
+
+/// Tray tooltip + a blinking red dot on the tray icon while recording (steady amber when paused).
 pub fn set_recording(app: &AppHandle, recording: bool) {
+    use std::sync::atomic::Ordering;
     if let Some(tray) = app.tray_by_id(TRAY_ID) {
         let _ = tray.set_tooltip(Some(if recording {
-            "The Potential Dropout Notetaker — recording"
+            "● REC — The Potential Dropout Notetaker is recording"
         } else {
             "The Potential Dropout Notetaker"
         }));
     }
+    if !recording {
+        BLINKING.store(false, Ordering::Relaxed);
+        return;
+    }
+    if BLINKING.swap(true, Ordering::Relaxed) {
+        return; // already blinking
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let Some(normal) = app.default_window_icon().map(|i| i.clone().to_owned()) else { return };
+        let red = badge_icon(&normal, [229, 29, 29]);
+        let amber = badge_icon(&normal, [245, 158, 11]);
+        let mut on = true;
+        while BLINKING.load(Ordering::Relaxed) {
+            let paused = app
+                .state::<AppState>()
+                .recorder
+                .lock()
+                .as_ref()
+                .map(|r| r.is_paused())
+                .unwrap_or(false);
+            let icon = if paused { amber.clone() } else if on { red.clone() } else { normal.clone() };
+            if let Some(tray) = app.tray_by_id(TRAY_ID) {
+                let _ = tray.set_icon(Some(icon));
+            }
+            on = !on;
+            std::thread::sleep(std::time::Duration::from_millis(550));
+        }
+        if let Some(tray) = app.tray_by_id(TRAY_ID) {
+            let _ = tray.set_icon(Some(normal));
+        }
+    });
 }

@@ -238,6 +238,14 @@ fn engine_for(app: &AppHandle) -> Result<Arc<Engine>, String> {
 fn emit_recording_state(app: &AppHandle) {
     let status = app.state::<AppState>().recorder.lock().as_ref().map(|r| r.status());
     tray::set_recording(app, status.is_some());
+    if let Some(w) = app.get_webview_window("main") {
+        let title = match &status {
+            Some(s) if s.paused => "❚❚ PAUSED — The Potential Dropout Notetaker",
+            Some(_) => "● REC — The Potential Dropout Notetaker",
+            None => "The Potential Dropout Notetaker",
+        };
+        let _ = w.set_title(title);
+    }
     let _ = app.emit("recording-state", status);
 }
 
@@ -249,7 +257,7 @@ pub fn show_main_window(app: &AppHandle) {
     }
 }
 
-const OVERLAY_W: f64 = 360.0;
+const OVERLAY_W: f64 = 404.0;
 
 fn overlay_height(app: &AppHandle) -> f64 {
     let st = app.state::<AppState>();

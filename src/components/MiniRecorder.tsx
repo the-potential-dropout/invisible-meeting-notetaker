@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { invoke } from "@tauri-apps/api/core";
 import { Captions, CaptionsOff, Maximize2, Mic, Pause, Play, Square, X } from "lucide-react";
 import { api, fmtTs, useEvent, type RecorderStatus, type Segment } from "../lib/api";
-import { Meter, useLevels } from "./RecorderBar";
+import { Meter, RecBadge, useLevels } from "./RecorderBar";
 import { ConsentBanner } from "./Legal";
 
 interface Detected {
@@ -116,7 +116,7 @@ export default function MiniRecorder() {
     <div className="h-screen w-screen flex flex-col bg-stone-900/95 text-white rounded-xl select-none border border-stone-700 overflow-hidden">
       <div data-tauri-drag-region className="h-[74px] shrink-0 flex items-center gap-3 px-3">
         <div data-tauri-drag-region className="flex items-center gap-2">
-          <span className={`w-2.5 h-2.5 rounded-full ${paused ? "bg-amber-400" : "bg-red-500 rec-dot"}`} />
+          <RecBadge paused={paused} size="sm" />
           <span data-tauri-drag-region className="font-mono text-[13px] tabular-nums w-12">
             {fmtTs(lv.elapsed_ms || rec?.elapsed_ms || 0)}
           </span>
